@@ -162,7 +162,7 @@ setTimeout(function(){try{inp.focus();}catch(e){}},200);
 var S=window.speechSynthesis,$=function(i){return document.getElementById(i)},
 T=$('t'),TW=$('tw'),V=$('view'),pn=$('pn'),sel=$('v'),ls=$('ls'),lg=$('lg'),rt=$('rt'),pt=$('pt'),msg=$('msg');
 if(!S){msg.textContent='Text-to-speech is not supported in this browser.';return;}
-var paras=[],orig_='',tm=null,sid=0,paused=false,pf=false,mpc1=55,cal=false,cur=null,bc=0,t0=0,est={k:0,w:[],D:0};
+var partPg='',pgs=[],pgNow=0,paras=[],orig_='',tm=null,sid=0,paused=false,pf=false,mpc1=55,cal=false,cur=null,bc=0,t0=0,est={k:0,w:[],D:0};
 var LANGS=[
 ['ur','Urdu','اردو','ur-PK'],['en','English','English','en-US'],['hi','Hindi','हिन्दी','hi-IN'],['ar','Arabic','العربية','ar-SA'],['pa','Punjabi','ਪੰਜਾਬੀ','pa-IN'],['ps','Pashto','پښتو','ps-AF','ps','ur'],['sd','Sindhi','سنڌي','sd-PK','sd','ur'],['fa','Persian','فارسی','fa-IR'],['bn','Bengali','বাংলা','bn-BD'],
 ['zh-CN','Chinese (Simplified)','中文','zh-CN','zh'],['zh-TW','Chinese (Traditional)','繁體中文','zh-TW','zh'],['fr','French','Français','fr-FR'],['de','German','Deutsch','de-DE'],['es','Spanish','Español','es-ES'],['pt','Portuguese','Português','pt-PT'],['it','Italian','Italiano','it-IT'],['ru','Russian','Русский','ru-RU'],['tr','Turkish','Türkçe','tr-TR'],['ja','Japanese','日本語','ja-JP'],['ko','Korean','한국어','ko-KR'],
@@ -303,8 +303,11 @@ function build(){
 V.innerHTML='';pe=[];pa=-1;
 paras.forEach(function(q){var d=document.createElement('div');d.className='p';d.setAttribute('data-s',q.s);d.textContent=orig_.slice(q.s,q.e);V.appendChild(d);pe.push(d);});
 }
+function pgAt(pos){var lo=0,hi=pgs.length-1,r=0;while(lo<=hi){var m=(lo+hi)>>1;if(pgs[m].p<=pos){r=pgs[m].n;lo=m+1;}else hi=m-1;}return r;}
+function rdMsg(pos){var g=pgAt(pos),pt=g?'Page '+g:partPg;return '\uD83D\uDD0A Reading...'+(pt?'  '+pt:'')+'  |  '+timeLeft(false);}
 function render(pos,len){
 lp=pos;var n=-1,j;
+if(pgs.length){var g0=pgAt(pos);if(g0&&g0!==pgNow){pgNow=g0;if(/^\uD83D\uDD0A/.test(msg.textContent))msg.textContent=rdMsg(pos);}}
 for(j=0;j<paras.length;j++){if(pos>=paras[j].s&&pos<paras[j].e){n=j;break;}}
 if(n<0){for(j=0;j<paras.length;j++){if(paras[j].s>=pos){n=j;break;}}}
 if(n<0)return;
@@ -345,6 +348,7 @@ function run(mode,tries,base){
 var my=++sid;lastMode=mode;clr();stopOnline();S.cancel();paused=false;wake();
 var txt=orig_.replace(/[#*_`>~|]/g,' '),cs=chunks(txt,base);
 if(!cs.length){show(false);return;}
+pgs=[];pgNow=0;(function(){var r2=/\[Page (\d+)\]/g,m2;while((m2=r2.exec(orig_)))pgs.push({p:m2.index,n:+m2[1]});})();
 paras=[];var rx=/[^\n]+/g,mm;
 while((mm=rx.exec(orig_))){if(mm[0].trim())paras.push({s:mm.index,e:mm.index+mm[0].length});}
 V.dir=/[\u0590-\u08FF]/.test(orig_)?'rtl':'ltr';build();render(base,0);show(true);
@@ -368,7 +372,7 @@ u.lang=lang;u.rate=rate;u.pitch=pitch;
 u.onstart=function(){
 if(my!==sid)return;
 started=true;talk(true);mk(ix+2);
-clr();cur=c;bc=0;pf=false;est={k:0,w:[],D:0};t0=Date.now();msg.textContent='\uD83D\uDD0A Reading...';
+clr();cur=c;bc=0;pf=false;est={k:0,w:[],D:0};t0=Date.now();msg.textContent=rdMsg(c.s);
 tm=setTimeout(function(){if(my===sid&&cur===c&&!bc)startEst(c,Date.now()-t0,rate);},350);
 };
 u.onboundary=function(e){
@@ -414,6 +418,26 @@ c+=(c?'\n':'')+l;
 });
 push();return out;
 }
+function secInfo(S0,i){
+function nums(t){return (t.match(/\[Page (\d+)\]/g)||[]).map(function(z){return +z.replace(/\D/g,'');});}
+var a=nums(S0.parts[i]),f=nums(S0.parts[0]),l=nums(S0.parts[S0.parts.length-1]);
+var r='';
+if(a.length)r+='Pages '+a[0]+(a[a.length-1]!==a[0]?'-'+a[a.length-1]:'');
+if(a.length&&f.length&&l.length)r+=' (selected '+f[0]+'-'+l[l.length-1]+')';
+return r;
+}
+function fmtT(ms){var m=Math.max(1,Math.round(ms/60000));if(m<60)return m+' min';return Math.floor(m/60)+' hr '+(m%60)+' min';}
+function timeLeft(prep){
+var k=mpc1/(+rt.value||1),avg=(SEC&&SEC.lc)?SEC.ls/SEC.lc:1800,ms;
+if(SEC)ms=(SEC.parts.length-SEC.i-(prep?0:1))*avg*k+(prep?0:Math.max(0,orig_.length-lp)*k);
+else ms=Math.max(0,orig_.length-lp)*k;
+return 'about '+fmtT(ms)+' left';
+}
+function chunkText(src,size){var ch=[],cur='';src.split('\n').forEach(function(l){while(l.length>size){if(cur){ch.push(cur);cur='';}ch.push(l.slice(0,size));l=l.slice(size);}if(cur.length+l.length>size&&cur){ch.push(cur);cur='';}cur+=l+'\n';});if(cur.trim())ch.push(cur);return ch;}
+function clean(t){return t.replace(/\[Page \d+\]\n?/g,'');}
+function spread(src,max){src=clean(src);if(src.length<=max)return src;var k=4,per=Math.floor(max/k),out=[],stp=(src.length-per)/(k-1);for(var i=0;i<k;i++){var a=Math.round(i*stp),b=src.indexOf('\n',a);if(b<0||b>a+500)b=a;out.push(src.slice(b,b+per));}return out.join('\n...\n');}
+function relevant(src,q,max){src=clean(src);if(src.length<=max)return src;var ws=q.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu)||[];var ch=chunkText(src,1500).map(function(c,i){var lc=c.toLowerCase(),sc=0;ws.forEach(function(w){var p=0,n=0;while((p=lc.indexOf(w,p))>=0&&n<20){n++;p+=w.length;}sc+=n;});return{i:i,c:c,s:sc};});ch.sort(function(a,b){return b.s-a.s;});var pick=[],tot=0;for(var j=0;j<ch.length&&tot+ch[j].c.length<=max;j++){pick.push(ch[j]);tot+=ch[j].c.length;}pick.sort(function(a,b){return a.i-b.i;});return pick.map(function(x){return x.c;}).join('\n...\n');}
+function noteLen(){if(SEC){SEC.ls=(SEC.ls||0)+orig_.length;SEC.lc=(SEC.lc||0)+1;}}
 function getSec(i){
 if(!SEC||i>=SEC.parts.length)return null;
 var S0=SEC;
@@ -427,16 +451,22 @@ return S0.p[i];
 function nextSec(){
 if(!SEC||SEC.i>=SEC.parts.length-1)return false;
 var my=sid,S0=SEC,i=++S0.i,tries=0;
-msg.textContent='\u23F3 Preparing next part ('+(i+1)+' of '+S0.parts.length+')...';
+partPg=secInfo(S0,i);
+msg.textContent='\u23F3 Preparing... '+partPg+'  |  '+timeLeft(true);
 (function att(){
 getSec(i).then(function(t){
 if(my!==sid||SEC!==S0)return;
-orig_=t;run(mode(),0,0);getSec(i+1);
+orig_=t;noteLen();run(mode(),0,0);getSec(i+1);
 }).catch(function(){
 if(my!==sid||SEC!==S0)return;
-if(++tries<3){setTimeout(att,1500);return;}
-unwake();talk(false);
-msg.textContent='\u26A0 Next part could not be translated. Check internet, then press Play to start again.';
+if(++tries<6){setTimeout(att,2000*tries);return;}
+if(!S0.tgt){
+toast('Part '+(i+1)+': Teacher could not respond. Reading the book text for this part.',5000);
+orig_=S0.parts[i];run(mode(),0,0);getSec(i+1);
+return;
+}
+toast('Part '+(i+1)+' skipped (translation failed).',4000);
+if(!nextSec()){unwake();talk(false);msg.textContent='Finished.';}
 });
 })();
 return true;
@@ -474,7 +504,7 @@ function mode(){if(forceOnl)return 'online';return sel.value==='-2'?'auto':(sel.
 function teach(o,L){
 var lang=L?L.n:'the same language as the text';
 var sys='You are a kind, clear teacher giving a spoken lecture to a student. Explain the given text in '+lang+'. Keep the whole lecture to about 300 words. First explain the main idea simply, then go through each point with extra details, reasons, simple examples and things to remember, then finish with a short summary. Write plain spoken paragraphs only: no markdown, no headings, no bullet symbols, no emojis.';
-return aiText(sys,o.slice(0,6000),60000).then(function(x){x=x.replace(/[#*_`>~|]/g,' ').replace(/\n{3,}/g,'\n\n').trim();if(!x)throw 0;return x;});
+return aiText(sys,o.replace(/\[Page \d+\]\n?/g,'').slice(0,6000),60000).then(function(x){x=x.replace(/[#*_`>~|]/g,' ').replace(/\n{3,}/g,'\n\n').trim();if(!x)throw 0;return x;});
 }
 var forceTxt=null;
 $('play').onclick=function(){
@@ -486,19 +516,19 @@ window.scrollTo(0,0);
 tgt=curLang();
 var tc=$('tc').checked,key=(tc?'T|':'')+(tgt?tgt.tl:'')+'|'+o;
 function go(t){
-orig_=t;
+orig_=t;noteLen();
 if(tgt){
 var vs=S.getVoices(),pre=preOf(tgt);
 if(vs.length&&!vs.some(function(x){return pre.test(x.lang)}))msg.textContent='No '+tgt.n+' voice installed. Trying device default...';
 }
 try{run(mode(),0,0);}catch(e){busy=false;msg.textContent='\u26A0 '+(e&&e.message?e.message:'Something went wrong');}
 }
-SEC=null;
+SEC=null;partPg='';
 if(!tc&&!tgt){orig_=o;run(mode(),0,0);return;}
 if(o.length>3000){
 SEC={parts:splitSecs(o),i:0,p:[],tc:tc,tl:tgt?tgt.tl:'',tgt:tgt};
 busy=true;msg.textContent='\u23F3 '+(tc?'Teacher is preparing part 1 of ':'Translating part 1 of ')+SEC.parts.length+'...';
-var S1=SEC;
+var S1=SEC;partPg=secInfo(S1,0);msg.textContent='\u23F3 Preparing... '+partPg+'  |  '+timeLeft(true);
 getSec(0).then(function(t){busy=false;if(SEC!==S1)return;go(t);getSec(1);}).catch(function(){busy=false;msg.textContent='\u26A0 Translation failed. Check your internet. If it keeps failing, add a free AI key with the \uD83D\uDD11 button.';});
 return;
 }
@@ -559,25 +589,77 @@ return fetch('https://text.pollinations.ai/',{method:'POST',headers:{'Content-Ty
 function closePanel(){pn.style.display='none';pn.innerHTML='';TW.style.display='flex';}
 function openPanel(){stop();TW.style.display='none';V.style.display='none';pn.style.display='block';pn.innerHTML='';}
 /* Notes */
-function getN(){try{return JSON.parse(localStorage.getItem('tr_notes')||'[]');}catch(e){return [];}}
-function setN(a){try{localStorage.setItem('tr_notes',JSON.stringify(a));return true;}catch(e){return false;}}
+var NC=[],NDB=null,NRDY=false,NPEND=false;
+try{NC=JSON.parse(localStorage.getItem('tr_notes')||'[]');}catch(e){NC=[];}
+function nPut(){
+if(!NDB){try{localStorage.setItem('tr_notes',JSON.stringify(NC));}catch(e){toast('Could not save (storage full or blocked).',6000);}return;}
+try{var tx=NDB.transaction('kv','readwrite');tx.objectStore('kv').put(NC,'notes');tx.onerror=tx.onabort=function(){toast('Could not save the book (storage full or blocked).',6000);};}catch(e){toast('Could not save (storage error).',6000);}
+}
+(function(){
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
+function fin(){NRDY=true;if(NPEND){NPEND=false;nPut();}}
+try{
+var r=indexedDB.open('tr_db',1);
+r.onupgradeneeded=function(){r.result.createObjectStore('kv');};
+r.onerror=function(){fin();};
+r.onsuccess=function(){
+NDB=r.result;
+try{
+var g=NDB.transaction('kv','readonly').objectStore('kv').get('notes');
+g.onsuccess=function(){
+var old=Array.isArray(g.result)?g.result:[];
+if(old.length){var ids={};NC.forEach(function(n){ids[n.id]=1;});old.forEach(function(n){if(!ids[n.id])NC.push(n);});NC.sort(function(a,b){return b.id-a.id;});}
+NPEND=false;if(NC.length)nPut();
+try{localStorage.removeItem('tr_notes');}catch(e){}
+NRDY=true;
+};
+g.onerror=function(){fin();};
+}catch(e){fin();}
+};
+}catch(e){fin();}
+})();
+function getN(){return NC;}
+function setN(a){NC=a;if(!NRDY){NPEND=true;return true;}nPut();return true;}
 function askSub(def){
 var x=prompt('Subject name (for example Biology, Urdu, Math).\nLeave empty for General.',def||'');
 if(x===null)return null;
 x=x.trim().slice(0,30);return x||'General';
 }
 function lastSub(){try{return localStorage.getItem('tr_ls')||'';}catch(e){return '';}}
-function saveNote(t,x,sub){
-var a=getN();
-a.unshift({id:Date.now(),t:t.slice(0,50),d:new Date().toLocaleDateString(),x:x.slice(0,30000),sub:sub||'General'});
+function pdfPut(id,buf){
+if(!NDB){toast('PDF file could not be stored.',5000);return;}
+try{var tx=NDB.transaction('kv','readwrite');tx.objectStore('kv').put(buf,'pdf_'+id);tx.onerror=tx.onabort=function(){toast('PDF file could not be stored (storage full).',6000);};}catch(e){toast('PDF file could not be stored.',5000);}
+}
+function pdfDel(id){try{if(NDB)NDB.transaction('kv','readwrite').objectStore('kv').delete('pdf_'+id);}catch(e){}}
+function pdfGet(id,cb){
+if(!NDB){cb(null);return;}
+try{var g=NDB.transaction('kv','readonly').objectStore('kv').get('pdf_'+id);g.onsuccess=function(){cb(g.result||null);};g.onerror=function(){cb(null);};}catch(e){cb(null);}
+}
+function loadSavedPdf(id){
+pdfGet(id,function(buf){
+if(!buf)return;
+msg.textContent='\u23F3 Loading the saved PDF...';
+loadScript(PDFJS+'pdf.min.js','pdfjsLib').then(function(){
+window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';
+return window.pdfjsLib.getDocument({data:buf.slice(0)}).promise;
+}).then(function(doc){
+lastDoc=doc;lastBuf=buf;lastEnd=0;
+msg.textContent='\u2705 Book opened. PDF has '+doc.numPages+' pages. Tap \uD83D\uDCD6 to pick pages.';
+}).catch(function(){msg.textContent='\u26A0 Book text opened, but the PDF could not be loaded (internet needed the first time).';});
+});
+}
+function saveNote(t,x,sub,withPdf){
+var a=getN(),nid=Date.now();
+a.unshift({id:nid,t:t.slice(0,50),d:new Date().toLocaleDateString(),x:x,sub:sub||'General',pdf:(withPdf&&lastBuf)?1:0});
+if(withPdf&&lastBuf)pdfPut(nid,lastBuf);
 try{localStorage.setItem('tr_ls',sub||'General');}catch(e){}
-return setN(a.slice(0,50));
+return setN(a.slice(0,200));
 }
 $('bsv').onclick=function(){
 var x=T.value.trim();
 if(!x){msg.textContent='Nothing to save. Paste some text first.';return;}
 var sub=askSub(lastSub());if(sub===null)return;
-msg.textContent=saveNote(x.split('\n')[0],x,sub)?'\u2705 Saved to Notes ('+sub+').':'\u26A0 Could not save (storage is full or blocked).';
+var wp=!!lastBuf&&/\[Page \d+\]/.test(x);msg.textContent=saveNote(x.split('\n')[0],x,sub,wp)?'\u2705 Saved to Notes ('+sub+') - full text, '+Math.round(x.length/1000)+'K characters.'+(wp?' PDF saved too.':''):'\u26A0 Could not save (storage is full or blocked).';
 };
 var nf='';
 function showNotes(){
@@ -599,9 +681,9 @@ if(nf&&s!==nf)return;
 var d=el('div','note');
 d.appendChild(el('b','',n.t||'(untitled)'));d.appendChild(el('small','',s+'  \u2022  '+(n.d||'')));
 var r=el('div','row2'),l=el('button','','Open'),sj=el('button','s','Subject'),dl=el('button','s','Delete');
-l.onclick=function(){T.value=n.x;closePanel();msg.textContent='';};
+l.onclick=function(){T.value=n.x;closePanel();msg.textContent='';lastDoc=null;lastBuf=null;if(n.pdf)loadSavedPdf(n.id);};
 sj.onclick=function(){var y=askSub(s);if(y===null)return;var all=getN();all.forEach(function(z){if(z.id===n.id)z.sub=y;});setN(all);showNotes();};
-dl.onclick=function(){setN(getN().filter(function(z){return z.id!==n.id}));showNotes();};
+dl.onclick=function(){pdfDel(n.id);setN(getN().filter(function(z){return z.id!==n.id}));showNotes();};
 r.appendChild(l);r.appendChild(sj);r.appendChild(dl);d.appendChild(r);pn.appendChild(d);
 });
 }
@@ -636,7 +718,7 @@ var d=new DOMParser().parseFromString(h,'text/html');
 var b=d.querySelectorAll('p,div,br,li,h1,h2,h3,h4,h5,h6,tr');for(var i=0;i<b.length;i++)b[i].appendChild(d.createTextNode('\n'));
 return (d.body?d.body.textContent:'').replace(/[ \t]+/g,' ').replace(/\n\s*\n\s*\n+/g,'\n\n').trim();
 }
-var lastDoc=null,lastEnd=0;
+var lastDoc=null,lastEnd=0,lastBuf=null;
 function askPages(n,def){return prompt('This PDF has '+n+' pages.\nWhich page do you want to read?\nExamples:  5   or   10-15   or   3,7,20-25\nLeave empty for the whole book.',def||'');}
 function parsePages(x,n){
 x=(x||'').trim();var a=[],i;
@@ -679,7 +761,7 @@ t=t.replace(/[ \t]+\n/g,'\n').replace(/ {2,}/g,' ').trim();
 if(t.length>=5)return t;
 return ocrPage(pg,'\u23F3 Scanned PDF: reading page '+list[i]+' ('+(i+1)+' of '+list.length+'), about 10-20 sec per page...');
 }).then(function(t){
-if(t){out.push(t);len+=t.length;}
+if(t){out.push('[Page '+list[i]+']\n'+t);len+=t.length;}
 lastEnd=list[i];i++;return next();
 });});
 }
@@ -689,7 +771,7 @@ function readPdf(f){
 return loadScript(PDFJS+'pdf.min.js','pdfjsLib').then(function(){
 window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';
 return f.arrayBuffer();
-}).then(function(buf){return window.pdfjsLib.getDocument({data:buf}).promise;})
+}).then(function(buf){lastBuf=buf.slice(0);return window.pdfjsLib.getDocument({data:buf}).promise;})
 .then(function(doc){
 lastDoc=doc;lastEnd=0;
 var n=doc.numPages,ans=askPages(n,'');
@@ -701,7 +783,20 @@ return readPages(doc,list).then(function(t){return {t:t,note:'(PDF pages: '+(ans
 }
 $('bpg').onclick=function(){
 if(busy)return;
-if(!lastDoc){msg.textContent='Upload a PDF book first (📄 button). Then you can pick any page here.';return;}
+if(!lastDoc){
+var full=T.value,mk=full.split(/\[Page (\d+)\]\n?/);
+if(mk.length>2){
+var pm={},mx=0,q;
+for(q=1;q<mk.length;q+=2){var pn_=+mk[q];pm[pn_]=(pm[pn_]?pm[pn_]+'\n':'')+mk[q+1].trim();if(pn_>mx)mx=pn_;}
+var an=askPages(mx,'');if(an===null)return;
+var ls_=parsePages(an,mx);
+if(!ls_){msg.textContent='\u26A0 Invalid page number. Pages in this book: 1-'+mx+'.';return;}
+var out_=ls_.filter(function(k){return pm[k];}).map(function(k){return '[Page '+k+']\n'+pm[k];}).join('\n\n');
+if(!out_){msg.textContent='\u26A0 No text on those pages.';return;}
+stop();T.value=out_;msg.textContent='\u2705 Page '+(an.trim()||'all')+' loaded.';return;
+}
+msg.textContent='\u26A0 Is book ka PDF save nahi hai. PDF dobara upload (\uD83D\uDCC4) karein, phir Save karein.';return;
+}
 var n=lastDoc.numPages,ans=askPages(n,lastEnd&&lastEnd<n?String(lastEnd+1):'');
 if(ans===null)return;
 var list=parsePages(ans,n);
@@ -795,7 +890,7 @@ qb.innerHTML='';qb.dir='auto';qb.scrollTop=0;
 var src=T.value.trim();
 qb.appendChild(el('h2','','Make a quiz from your text'));
 if(!src){qb.appendChild(el('div','qf','Your text box is empty. Tap Back, paste or write some text, then open Quiz again.'));return;}
-qb.appendChild(el('div','qf','Text: '+src.slice(0,140).replace(/\s+/g,' ')+(src.length>140?'...':'')));
+qb.appendChild(el('div','qf','Text: '+clean(src).slice(0,140).replace(/\s+/g,' ')+(src.length>140?'...':'')));
 qb.appendChild(el('label','','How many questions?'));
 var nS=selBox([['5','5 questions'],['10','10 questions'],['15','15 questions']],'5');qb.appendChild(nS);
 qb.appendChild(el('label','','Level'));
@@ -807,7 +902,7 @@ if(busy)return;
 busy=true;tgt=curLang();go.disabled=true;
 st.textContent='\u23F3 Teacher is preparing the quiz...';
 var lang=tgt?tgt.n:'the same language as the text';
-aiText('You are a teacher making a quiz. Create exactly '+nS.value+' multiple-choice questions of '+lS.value+' difficulty from the text. Write the questions and options in '+lang+'. Return ONLY a JSON array with no markdown, like [{"q":"question","o":["option A","option B","option C","option D"],"a":0,"w":"one short sentence explaining the answer"}] where a is the index (0 to 3) of the correct option.',src.slice(0,5000),120000)
+aiText('You are a teacher making a quiz. Create exactly '+nS.value+' multiple-choice questions of '+lS.value+' difficulty from the text. Write the questions and options in '+lang+'. Return ONLY a JSON array with no markdown, like [{"q":"question","o":["option A","option B","option C","option D"],"a":0,"w":"one short sentence explaining the answer"}] where a is the index (0 to 3) of the correct option.',spread(src,5000),120000)
 .then(function(x){
 var a=x.indexOf('['),b=x.lastIndexOf(']'),qs=JSON.parse(x.slice(a,b+1)).filter(function(q){return q&&typeof q.q==='string'&&Array.isArray(q.o)&&q.o.length>1&&Number.isInteger(q.a)&&q.a>=0&&q.a<q.o.length;});
 if(!qs.length)throw 0;
@@ -871,7 +966,7 @@ qb.innerHTML='';qb.dir='auto';qb.scrollTop=0;
 var src=T.value.trim();
 qb.appendChild(el('h2','','Ask a question about your text'));
 if(!src){noSrc();return;}
-qb.appendChild(el('div','qf','Text: '+src.slice(0,140).replace(/\s+/g,' ')+(src.length>140?'...':'')));
+qb.appendChild(el('div','qf','Text: '+clean(src).slice(0,140).replace(/\s+/g,' ')+(src.length>140?'...':'')));
 var inp=document.createElement('input');inp.type='text';inp.placeholder='Type or speak your question...';
 var go=el('button','','Ask'),st=el('div','m',''),lst=el('div','');
 st.style.marginTop='.8rem';
@@ -885,7 +980,7 @@ if(!q||busy)return;
 busy=true;go.disabled=true;tgt=curLang();
 st.textContent='\u23F3 Teacher is thinking...';
 var lang=tgt?tgt.n:'the same language as the question';
-aiText("You are a kind, clear teacher. A student asks a question about the study text. Answer in "+lang+". Use the text first. If the text does not contain the answer, say so in one short sentence and then give a brief helpful answer from general knowledge. Keep it under 150 words. Plain text only: no markdown, no emojis.",'STUDY TEXT:\n'+src.slice(0,6000)+'\n\nQUESTION: '+q,90000)
+aiText("You are a kind, clear teacher. A student asks a question about the study text. Answer in "+lang+". Use the text first. If the text does not contain the answer, say so in one short sentence and then give a brief helpful answer from general knowledge. Keep it under 150 words. Plain text only: no markdown, no emojis.",'STUDY TEXT:\n'+relevant(src,q,6000)+'\n\nQUESTION: '+q,90000)
 .then(function(x){
 x=x.replace(/[#*_`>~|]/g,' ').replace(/\n{3,}/g,'\n\n').trim();
 if(!x)throw 0;
@@ -922,7 +1017,7 @@ qb.innerHTML='';qb.dir='auto';qb.scrollTop=0;
 var src=T.value.trim();
 qb.appendChild(el('h2','','Take a written test'));
 if(!src){noSrc();return;}
-qb.appendChild(el('div','qf','Text: '+src.slice(0,140).replace(/\s+/g,' ')+(src.length>140?'...':'')));
+qb.appendChild(el('div','qf','Text: '+clean(src).slice(0,140).replace(/\s+/g,' ')+(src.length>140?'...':'')));
 qb.appendChild(el('label','','How many questions? (2 marks each)'));
 var nS=selBox([['5','5 questions'],['10','10 questions']],'5');qb.appendChild(nS);
 qb.appendChild(el('label','','Level'));
@@ -936,7 +1031,7 @@ if(busy)return;
 busy=true;tgt=curLang();go.disabled=true;
 st.textContent='\u23F3 Teacher is preparing the test...';
 var lang=tgt?tgt.n:'the same language as the text';
-aiText('You are a teacher setting a written exam. Create exactly '+nS.value+' short-answer questions of '+lS.value+' difficulty from the text. Each question must be answerable in 1 to 3 sentences. Write in '+lang+'. Return ONLY a JSON array with no markdown, like [{"q":"question","a":"model answer in 1 or 2 sentences"}].',src.slice(0,5000),120000)
+aiText('You are a teacher setting a written exam. Create exactly '+nS.value+' short-answer questions of '+lS.value+' difficulty from the text. Each question must be answerable in 1 to 3 sentences. Write in '+lang+'. Return ONLY a JSON array with no markdown, like [{"q":"question","a":"model answer in 1 or 2 sentences"}].',spread(src,5000),120000)
 .then(function(x){
 var qs=jparse(x,'[',']').filter(function(q){return q&&typeof q.q==='string'&&typeof q.a==='string';});
 if(!qs.length)throw 0;
@@ -1081,7 +1176,7 @@ qb.appendChild(el('h2','','Flashcards'));
 if(!src&&!deck.length&&!weak.length){noSrc();return;}
 var st=el('div','m','');st.style.marginTop='.8rem';
 if(src){
-qb.appendChild(el('div','qf','Text: '+src.slice(0,140).replace(/\s+/g,' ')+(src.length>140?'...':'')));
+qb.appendChild(el('div','qf','Text: '+clean(src).slice(0,140).replace(/\s+/g,' ')+(src.length>140?'...':'')));
 qb.appendChild(el('label','','How many cards?'));
 var nS=selBox([['10','10 cards'],['15','15 cards'],['20','20 cards']],'10');qb.appendChild(nS);
 var go=el('button','','Make flashcards');
@@ -1090,7 +1185,7 @@ if(busy)return;
 busy=true;tgt=curLang();go.disabled=true;
 st.textContent='\u23F3 Teacher is making the cards...';
 var lang=tgt?tgt.n:'the same language as the text';
-aiText('You are a teacher making revision flashcards. Create exactly '+nS.value+' flashcards from the text. Write in '+lang+'. Each card has a short front (a question, term or key idea) and a clear back (the answer in 1 or 2 sentences). Return ONLY a JSON array with no markdown, like [{"f":"front","b":"back"}].',src.slice(0,6000),120000)
+aiText('You are a teacher making revision flashcards. Create exactly '+nS.value+' flashcards from the text. Write in '+lang+'. Each card has a short front (a question, term or key idea) and a clear back (the answer in 1 or 2 sentences). Return ONLY a JSON array with no markdown, like [{"f":"front","b":"back"}].',spread(src,6000),120000)
 .then(function(x){
 var cs=jparse(x,'[',']').filter(function(c){return c&&typeof c.f==='string'&&typeof c.b==='string';});
 if(!cs.length)throw 0;
@@ -1176,11 +1271,108 @@ qb.innerHTML='';qb.dir='auto';qb.scrollTop=0;
 var src=T.value.trim();
 qb.appendChild(el('h2','','Summary'));
 if(!src){noSrc();return;}
-qb.appendChild(el('div','qf','Text: '+src.slice(0,140).replace(/\s+/g,' ')+(src.length>140?'...':'')));
+qb.appendChild(el('div','qf','Text: '+src.replace(/\[Page \d+\]\n?/g,'').slice(0,140).replace(/\s+/g,' ')+(src.length>140?'...':'')));
 qb.appendChild(el('label','','Style'));
 var sS=selBox([['points','Key points'],['short','Short paragraph'],['exam','Exam notes (terms and definitions)']],'points');qb.appendChild(sS);
-var go=el('button','','Make summary'),st=el('div','m',''),out=el('div','');
+var go=el('button','','Make summary'),st=el('div','m',''),out=el('div',''),sb=el('button','s','Stop');
+sb.style.display='none';
 st.style.marginTop='.8rem';
+function longSum(lang,fs_){
+return new Promise(function(resolve,reject){
+var ch=chunkText(clean(src),6000),i=0,parts=[],halted=false,t0=Date.now(),done=false;
+var sysM='You are a teacher summarising one part of a book for a student. Write 3 to 6 short plain sentences covering the important points of this part only. Write in '+lang+'. Plain text only: no markdown symbols such as * or # or backticks, and no emojis.';
+sb.style.display='';wake();
+function reduce(txt){
+if(txt.length>8000){
+var cs=chunkText(txt,6000),np=[],k=0;
+(function nx(){
+if(k>=cs.length){reduce(np.join('\n'));return;}
+aiText(sysM,cs[k],90000).then(function(x){np.push(x.trim());k++;nx();}).catch(function(){np.push(cs[k].slice(0,800));k++;nx();});
+})();
+return;
+}
+aiText(fs_,txt,90000).then(resolve).catch(reject);
+}
+function combine(){
+if(done)return;done=true;sb.style.display='none';unwake();
+if(!parts.length){reject(0);return;}
+st.textContent='\u23F3 Teacher is writing the final summary...';
+reduce(parts.join('\n'));
+}
+sb.onclick=function(){halted=true;combine();};
+function step(){
+if(halted)return;
+if(i>=ch.length){combine();return;}
+var eta=i?' | about '+fmtT((Date.now()-t0)/i*(ch.length-i))+' left':'';
+st.textContent='\u23F3 Reading the whole text... '+(i+1)+' of '+ch.length+eta;
+var tries=0,c=i;
+(function att(){
+aiText(sysM,ch[c],90000).then(function(x){
+if(halted)return;
+parts.push(x.trim());i=c+1;step();
+}).catch(function(){
+if(halted)return;
+if(++tries<4){setTimeout(att,2500*tries);return;}
+i=c+1;step();
+});
+})();
+}
+step();
+});
+}
+function examAll(lang){
+var ch=[],cur='',res=[],seen={},skipped=[],i=0,halted=false,t0=Date.now(),box=null;
+src.split('\n').forEach(function(l){
+while(l.length>5000){if(cur){ch.push(cur);cur='';}ch.push(l.slice(0,5000));l=l.slice(5000);}
+if(cur.length+l.length>5000&&cur){ch.push(cur);cur='';}
+cur+=l+'\n';
+});
+if(cur.trim())ch.push(cur);
+var sysP='You are a teacher making exam revision notes. From the given text, list EVERY term, name or concept that is defined or explained, each as one line: "- Term: short meaning". Include all of them and do not skip any. Use only what is in the text and invent nothing. If the text has no terms, reply NONE. Write in '+lang+'. Plain text only: no markdown symbols such as * or # or backticks, and no emojis.';
+function pgs(t){var a=(t.match(/\[Page (\d+)\]/g)||[]).map(function(z){return +z.replace(/\D/g,'');});return a.length?'Pages '+a[0]+(a[a.length-1]!==a[0]?'-'+a[a.length-1]:''):'';}
+function addTerms(x){
+x.replace(/[#*`>~|]/g,'').split('\n').forEach(function(l){
+l=l.trim();if(!/^-/.test(l))return;
+var k=l.replace(/^-\s*/,'').split(':')[0].toLowerCase().trim();
+if(!k||seen[k])return;seen[k]=1;res.push(l);
+});
+if(!box){box=el('div','rv','');box.dir='auto';box.style.whiteSpace='pre-wrap';out.appendChild(box);}
+box.textContent=res.join('\n');
+}
+function finish(){
+busy=false;go.disabled=false;sb.style.display='none';unwake();
+if(!res.length){st.textContent='\u26A0 Could not find terms. Check your internet. If it keeps failing, add a free AI key with the \uD83D\uDD11 button.';return;}
+var x=res.join('\n');
+st.textContent='\u2705 Done: '+res.length+' terms and definitions.'+(halted?' (Stopped early)':'')+(skipped.length?' Skipped (AI did not answer): '+skipped.join(', ')+'.':'');
+var ut=el('button','','Use as text'),sv=el('button','s','\uD83D\uDCBE Save to Notes');
+ut.onclick=function(){T.value=x;qClose();msg.textContent='\u2705 Exam notes are now in the text box.';};
+sv.onclick=function(){
+var sub=askSub(lastSub());if(sub===null)return;
+st.textContent=saveNote('Exam notes: '+src.replace(/\[Page \d+\]\n?/g,'').split('\n')[0],x,sub)?'\u2705 Saved to Notes ('+sub+').':'\u26A0 Could not save (storage is full or blocked).';
+};
+out.appendChild(ut);out.appendChild(sv);
+out.appendChild(actBtns(function(){return 'My Teacher - Exam notes\n\n'+x;},'My Teacher - Exam notes'));
+}
+function step(){
+if(halted||i>=ch.length){finish();return;}
+var eta=i?' | about '+fmtT((Date.now()-t0)/i*(ch.length-i))+' left':'',pg=pgs(ch[i]);
+st.textContent='\u23F3 Finding terms... '+(pg?pg+' | ':'')+res.length+' found'+eta;
+var tries=0,cur_=i;
+(function att(){
+aiText(sysP,ch[cur_].replace(/\[Page \d+\]\n?/g,'').slice(0,8000),90000).then(function(x){
+if(halted)return;
+addTerms(x);i=cur_+1;step();
+}).catch(function(){
+if(halted)return;
+if(++tries<4){setTimeout(att,2500*tries);return;}
+skipped.push(pgs(ch[cur_])||('part '+(cur_+1)));i=cur_+1;step();
+});
+})();
+}
+sb.onclick=function(){halted=true;finish();};
+busy=true;go.disabled=true;sb.style.display='';out.innerHTML='';wake();
+step();
+}
 go.onclick=function(){
 if(busy)return;
 busy=true;tgt=curLang();go.disabled=true;out.innerHTML='';
@@ -1190,7 +1382,8 @@ points:'Write the summary as 6 to 10 short key points. Start each point with "- 
 short:'Write a short summary in one or two paragraphs (about 100 words).',
 exam:'Write exam revision notes: first a list of important terms, each as "- Term: short meaning", then 3 to 5 key facts to remember, each starting with "- ".'
 }[sS.value];
-aiText('You are a teacher summarising a text for a student. '+how+' Write in '+lang+'. Plain text only: no markdown symbols such as * or # or backticks, and no emojis.',src.slice(0,8000),90000)
+if(sS.value==='exam'){examAll(lang);return;}
+(function(fs_){return clean(src).length>8000?longSum(lang,fs_):aiText(fs_,clean(src),90000);})('You are a teacher summarising a text for a student. '+how+' Write in '+lang+'. Plain text only: no markdown symbols such as * or # or backticks, and no emojis.')
 .then(function(x){
 x=x.replace(/[#*`>~|]/g,'').replace(/\n{3,}/g,'\n\n').trim();
 if(!x)throw 0;
@@ -1206,7 +1399,7 @@ out.appendChild(ut);out.appendChild(sv);
 out.appendChild(actBtns(function(){return 'My Teacher - Summary\n\n'+x;},'My Teacher - Summary'));
 }).catch(function(){busy=false;go.disabled=false;st.textContent='\u26A0 Could not make the summary. Check your internet. If it keeps failing, add a free AI key with the \uD83D\uDD11 button.';});
 };
-qb.appendChild(go);qb.appendChild(st);qb.appendChild(out);
+qb.appendChild(go);qb.appendChild(sb);qb.appendChild(st);qb.appendChild(out);
 }
 /* ---- Study Pack: short questions + definitions + MCQs + PDF ---- */
 function qPack(){
@@ -1215,7 +1408,7 @@ var src=T.value.trim();
 if(!src){qb.appendChild(el('h2','','Study Pack'));noSrc();return;}
 var ctl=el('div','np');
 ctl.appendChild(el('h2','','Study Pack'));
-ctl.appendChild(el('div','qf','Text: '+src.slice(0,140).replace(/\s+/g,' ')+(src.length>140?'...':'')));
+ctl.appendChild(el('div','qf','Text: '+clean(src).slice(0,140).replace(/\s+/g,' ')+(src.length>140?'...':'')));
 var cnt=[['0','None'],['5','5'],['10','10'],['15','15'],['20','20']];
 ctl.appendChild(el('label','','Short questions (with answers)'));
 var sN=selBox(cnt,'10');ctl.appendChild(sN);
@@ -1249,7 +1442,7 @@ var p=Promise.resolve();
 steps.forEach(function(z){
 p=p.then(function(){
 st.textContent='\u23F3 Teacher is preparing '+z.label+'...';
-return aiText(z.sys,src.slice(0,6000),120000).then(function(x){var a=z.ok(jparse(x,'[',']'));if(!a.length)throw 0;data[z.k]=a;}).catch(function(){fails.push(z.label);});
+return aiText(z.sys,spread(src,6000),120000).then(function(x){var a=z.ok(jparse(x,'[',']'));if(!a.length)throw 0;data[z.k]=a;}).catch(function(){fails.push(z.label);});
 });
 });
 function L(i){return String.fromCharCode(65+i);}
@@ -1508,7 +1701,7 @@ $('pause').onclick=function(){
 if(onl&&au&&!paused){au.pause();paused=true;unwake();talk(false);}
 else if(S.speaking&&!paused){rp=lp;sid++;clr();S.cancel();paused=true;pf=true;unwake();talk(false);msg.textContent='\u23F8 Paused. Tap Play to continue.';}
 };
-function stop(){SEC=null;sid++;clr();stopOnline();S.cancel();paused=false;unwake();talk(false);show(false);msg.textContent='';}
+function stop(){SEC=null;partPg='';sid++;clr();stopOnline();S.cancel();paused=false;unwake();talk(false);show(false);msg.textContent='';}
 $('stop').onclick=stop;
 (function(){
 var b=document.createElement('button');b.id='rsel';b.type='button';b.textContent='\uD83C\uDFA7 Read selected';
