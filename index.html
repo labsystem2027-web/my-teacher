@@ -1266,6 +1266,67 @@ qb.appendChild(cl);
 }
 }
 /* ---- Summary ---- */
+var XTX='',XBASE='',xbtn=document.createElement('button'),xhide=null,xov=document.createElement('div');
+xbtn.id='xpl';xbtn.textContent='\uD83D\uDCA1 Explain';xbtn.hidden=true;
+xov.id='xov';xov.hidden=true;
+xov.innerHTML='<div id="xsh"><div id="xhd"><b>\uD83D\uDCA1 Explain</b><button id="xcl" class="s">\u2715 Close</button></div><div id="xsel" class="qf"></div><div id="xst" class="m"></div><div id="xbd"></div></div>';
+(function(){var cs=document.createElement('style');cs.textContent='#xpl{position:fixed;left:50%;transform:translateX(-50%);bottom:5.2rem;z-index:10001;background:var(--ac);color:#fff;border:0;border-radius:2rem;padding:.7rem 1.3rem;font:600 1rem system-ui,sans-serif;box-shadow:0 .2rem .8rem rgba(0,0,0,.35)}#xpl[hidden]{display:none}#xov{position:fixed;left:0;right:0;top:0;bottom:0;z-index:10000;background:rgba(0,0,0,.45);display:flex;align-items:flex-end}#xov[hidden]{display:none}#xsh{background:var(--bg);color:var(--tx);width:100%;max-height:82%;overflow:auto;border-radius:1rem 1rem 0 0;padding:1rem;box-sizing:border-box;font:1.05rem/1.6 system-ui,sans-serif}#xhd{display:flex;justify-content:space-between;align-items:center;margin-bottom:.6rem}#xsel{margin-bottom:.6rem}#xbd button{margin:.5rem .5rem 0 0}';document.head.appendChild(cs);})();
+document.body.appendChild(xov);document.body.appendChild(xbtn);
+function xClose(){qSpeakStop();xov.hidden=true;}
+$('xcl').onclick=xClose;
+xov.addEventListener('click',function(e){if(e.target===xov)xClose();});
+function selInfo(){
+var w=window.getSelection?window.getSelection():null,n=(w&&w.rangeCount&&!w.isCollapsed)?w.anchorNode:null,v=$('view');
+if(n){
+if(xov.contains(n))return{t:w.toString(),b:$('xbd').innerText};
+if(qb.contains(n))return{t:w.toString(),b:qb.innerText};
+if(v&&v.contains(n))return{t:w.toString(),b:(orig_&&orig_.length)?orig_:T.value};
+}
+if(document.activeElement===T&&T.selectionEnd-T.selectionStart>1)return{t:T.value.slice(T.selectionStart,T.selectionEnd),b:T.value};
+return{t:'',b:''};
+}
+document.addEventListener('selectionchange',function(){
+var i=selInfo(),t=i.t.replace(/\s+/g,' ').trim();
+if(t.length>1){
+XTX=t;XBASE=i.b;
+if(xhide){clearTimeout(xhide);xhide=null;}
+xbtn.style.bottom=xov.hidden?'5.2rem':'auto';xbtn.style.top=xov.hidden?'auto':'.8rem';
+xbtn.hidden=false;
+}else if(!xhide){xhide=setTimeout(function(){xhide=null;if(!selInfo().t.trim())xbtn.hidden=true;},700);}
+});
+xbtn.onclick=function(){
+if(!XTX)return;
+xbtn.hidden=true;
+try{window.getSelection().removeAllRanges();}catch(e){}
+if((onl&&au&&!paused)||(S.speaking&&!paused)){try{$('pause').onclick();}catch(e){}}
+qExplain(XTX,'',XBASE);
+};
+function qExplain(txt,extra,base){
+qSpeakStop();
+xov.hidden=false;
+$('xsel').textContent=txt.length>300?txt.slice(0,300)+'...':txt;
+var st=$('xst'),out=$('xbd');
+st.textContent='\u23F3 Teacher is explaining...';out.innerHTML='';
+$('xsh').dir='auto';$('xsh').scrollTop=0;
+var L=curLang(),lang=L?L.n:'the same language as the selected text',ctx='';
+try{
+base=base||'';
+var ws=txt.split(' ').slice(0,4).map(function(w){return w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');});
+var m=base.match(new RegExp(ws.join('\\s+')));
+if(m)ctx=clean(base.slice(Math.max(0,m.index-1200),m.index+txt.length+1200));
+}catch(e){}
+aiText('You are a kind, clear teacher. The student selected a part of the study text and wants an extra explanation. Explain it in '+lang+' in simple words, in 4 to 8 short sentences: what it means, why it matters, and one easy example. If it is a medical or technical term, give its meaning first. '+(extra||'')+' Use the context if it helps. Plain text only: no markdown symbols and no emojis.','SELECTED TEXT:\n'+txt+(ctx?'\n\nCONTEXT FROM THE TEXT:\n'+ctx:''),90000)
+.then(function(x){
+x=x.replace(/[#*_`>~|]/g,' ').replace(/\n{3,}/g,'\n\n').trim();
+if(!x)throw 0;
+st.textContent='';
+var d=el('div','rv',x);d.dir='auto';d.style.whiteSpace='pre-wrap';out.appendChild(d);
+var sp=el('button','s','\uD83D\uDD0A Listen'),sm=el('button','s','\uD83E\uDDD2 Simpler');
+sp.onclick=function(){speakAns(x,sp);};
+sm.onclick=function(){qExplain(txt,'Use very simple everyday words, as for a beginner.',base);};
+out.appendChild(sp);out.appendChild(sm);
+}).catch(function(){st.textContent='\u26A0 Could not get an explanation. Check your internet. If it keeps failing, add a free AI key with the \uD83D\uDD11 button.';});
+}
 function qSum(){
 qb.innerHTML='';qb.dir='auto';qb.scrollTop=0;
 var src=T.value.trim();
