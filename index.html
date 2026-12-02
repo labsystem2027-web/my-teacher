@@ -21,7 +21,7 @@ h1{font-size:1.4rem;margin:0 0 .75rem}
 textarea,#view{width:100%;flex:1 1 0;min-height:10rem;font:1.15rem/1.7 system-ui,sans-serif;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:.5rem;padding:.7rem;resize:none}
 #view{display:none;overflow:auto}
 #view .p{white-space:pre-wrap;padding:.4rem .5rem;border-radius:.4rem;margin:0 0 .4rem;cursor:pointer}
-#view .p.a{background:var(--hp);box-shadow:inset .2rem 0 0 var(--ac)}
+#view .p.a{background:var(--hp);box-shadow:inset .2rem 0 0 var(--ac)}#view .p.hd{font-weight:700;color:var(--ac);font-size:1.1em;background:var(--hp);border-left:.3rem solid var(--ac);margin-top:.9rem}#view .p.pgm{font-size:.75em;color:var(--mut);text-align:center;opacity:.75;border-top:1px dashed var(--bd);border-radius:0}.dl{margin:.35rem 0;line-height:1.6}.dt{background:var(--hp);color:var(--ac);font-weight:700;padding:.05rem .35rem;border-radius:.3rem}.dl small{color:var(--mut)}
 mark{background:var(--hl);color:#111;font-weight:700;border-radius:.25rem;padding:1px 3px;box-shadow:0 0 0 2px var(--hl)}
 .lk{background:none;color:var(--ac);text-decoration:underline;border:0;padding:.3rem;flex:none;width:auto;font-size:.9rem;font-weight:500}
 .tools{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.6rem}.tools button{flex:1 1 4.5rem;padding:.55rem .2rem;font-size:.9rem}
@@ -133,7 +133,7 @@ setTimeout(function(){try{inp.focus();}catch(e){}},200);
 <h1>My Teacher</h1>
 <div class="c">
 <div class="m" id="msg"></div>
-<div class="tools"><button class="s" id="bsv">💾 Save</button><button class="s" id="bnt">📂 Notes</button><button class="s" id="bqz">❓ Quiz</button><button class="s" id="bask">💬 Ask</button><button class="s" id="btst">📝 Test</button><button class="s" id="bcd">🗂 Cards</button><button class="s" id="bhs">📊 Progress</button><button class="s" id="bsm">📄 Summary</button><button class="s" id="bpk">📚 Study Pack</button><button class="s" id="bspp">🔤 Practice</button><button class="s" id="btk">🗣 Talk</button><button class="s" id="bky">🔑 AI key</button></div>
+<div class="tools"><button class="s" id="bsv">💾 Save</button><button class="s" id="bnt">📂 Notes</button><button class="s" id="bqz">❓ Quiz</button><button class="s" id="bask">💬 Ask</button><button class="s" id="btst">📝 Test</button><button class="s" id="bcd">🗂 Cards</button><button class="s" id="bhs">📊 Progress</button><button class="s" id="bsm">📄 Summary</button><button class="s" id="bpk">📚 Study Pack</button><button class="s" id="bspp">🔤 Practice</button><button class="s" id="btk">🗣 Talk</button><button class="s" id="bscan">📷 Scan Photo</button><button class="s" id="bky">🔑 AI key</button></div>
 <input type="file" id="pdf" hidden>
 <div id="tw"><textarea id="t" placeholder="Paste or type text here..."></textarea><div class="tbtn"><button id="bsp" type="button" aria-label="Read" title="Read selected text (or all)">🎧</button><button id="bfs" type="button" aria-label="Full screen" title="Full screen / small">⛶</button><button id="bpg" type="button" aria-label="Go to page" title="Pick a page from the uploaded PDF">📖</button><button id="bpdf" type="button" aria-label="PDF" title="Add text from a file (PDF, Word, PowerPoint, EPUB, TXT, picture)">📄</button><button id="bmc" type="button" aria-label="Mic: speak to type" title="Speak to type">🎤</button></div></div>
 <div id="view"></div>
@@ -248,7 +248,7 @@ function play(ix,v){
 if(my!==sid)return;
 if(ix>=cs.length){
 unwake();onl=false;talk(false);
-if(pa>=0){pe[pa].className='p';pe[pa].textContent=orig_.slice(paras[pa].s,paras[pa].e);pa=-1;}
+if(pa>=0){pe[pa].className=pcls(pa);pe[pa].textContent=orig_.slice(paras[pa].s,paras[pa].e);pa=-1;}
 if(nextSec())return;msg.textContent='Tap any paragraph to read from there.';return;
 }
 var c=cs[ix],ws=words(c),last=-1;
@@ -299,9 +299,30 @@ if(kr.top<vr.top+12)V.scrollTop-=vr.top+12-kr.top;
 else if(kr.bottom>vr.bottom-12)V.scrollTop+=kr.bottom-(vr.bottom-12);
 }
 ['touchstart','wheel','mousedown'].forEach(function(ev){V.addEventListener(ev,function(){ua=Date.now()+6000;},{passive:true});});
+function isHeading(t){
+t=t.trim();var n=t.length,wc=t.split(/\s+/).length;
+if(n<2||n>90)return false;
+if(/^\[Page \d+\]$/.test(t))return false;
+if(/^#{1,6}\s+\S/.test(t))return true;
+if(/[.\u06D4!,;\u060C]$/.test(t))return false;
+var lt=t.replace(/[^A-Za-z]/g,'');
+if(lt.length>=3&&lt===lt.toUpperCase()&&wc<=14)return true;
+if(/^(chapter|unit|topic|lecture|section|part|module|lesson|introduction|conclusion|summary|objectives?|preface|contents?|abstract|definitions?|overview|key points?)\b/i.test(t)&&n<=70)return true;
+if(/^(\u0628\u0627\u0628|\u0633\u0628\u0642|\u0639\u0646\u0648\u0627\u0646|\u062A\u0639\u0627\u0631\u0641|\u062E\u0644\u0627\u0635\u06C1|\u062A\u0639\u0631\u06CC\u0641|\u0645\u0642\u062F\u0645\u06C1|\u0641\u06C1\u0631\u0633\u062A)(\s|:|$)/.test(t)&&n<=70)return true;
+if(/^(\d+(\.\d+)*|[A-Za-z]|[IVXivx]+)[.)]\s+\S/.test(t)&&wc<=12)return true;
+if(/^(what|why|how|when|where|define|explain|types of|classification of|functions of|causes of)\b/i.test(t)&&/[?:]$/.test(t)&&wc<=12)return true;
+if(/[:\u061B]$/.test(t)&&n<=70&&wc<=10)return true;
+return false;
+}
+function pcls(i){var q=paras[i];return 'p'+(q&&q.hd?' hd':'')+(q&&q.pgm?' pgm':'');}
 function build(){
 V.innerHTML='';pe=[];pa=-1;
-paras.forEach(function(q){var d=document.createElement('div');d.className='p';d.setAttribute('data-s',q.s);d.textContent=orig_.slice(q.s,q.e);V.appendChild(d);pe.push(d);});
+paras.forEach(function(q){
+var d=document.createElement('div'),tx=orig_.slice(q.s,q.e);
+q.pgm=/^\s*\[Page \d+\]\s*$/.test(tx);q.hd=!q.pgm&&isHeading(tx);
+d.className=pcls(paras.indexOf(q));
+d.setAttribute('data-s',q.s);d.textContent=tx;V.appendChild(d);pe.push(d);
+});
 }
 function pgAt(pos){var lo=0,hi=pgs.length-1,r=0;while(lo<=hi){var m=(lo+hi)>>1;if(pgs[m].p<=pos){r=pgs[m].n;lo=m+1;}else hi=m-1;}return r;}
 function rdMsg(pos){var g=pgAt(pos),pt=g?'Page '+g:partPg;return '\uD83D\uDD0A Reading...'+(pt?'  '+pt:'')+'  |  '+timeLeft(false);}
@@ -311,10 +332,10 @@ if(pgs.length){var g0=pgAt(pos);if(g0&&g0!==pgNow){pgNow=g0;if(/^\uD83D\uDD0A/.t
 for(j=0;j<paras.length;j++){if(pos>=paras[j].s&&pos<paras[j].e){n=j;break;}}
 if(n<0){for(j=0;j<paras.length;j++){if(paras[j].s>=pos){n=j;break;}}}
 if(n<0)return;
-if(pa>=0&&pa!==n){pe[pa].className='p';pe[pa].textContent=orig_.slice(paras[pa].s,paras[pa].e);}
+if(pa>=0&&pa!==n){pe[pa].className=pcls(pa);pe[pa].textContent=orig_.slice(paras[pa].s,paras[pa].e);}
 pa=n;
 var q=paras[n],t=orig_.slice(q.s,q.e),a=Math.max(0,pos-q.s),el=pe[n];
-el.className='p a';
+el.className=pcls(n)+' a';
 el.innerHTML=esc(t.slice(0,a))+(len>0?'<mark>'+esc(t.substr(a,len))+'</mark>':'')+esc(t.slice(a+len));
 keep(el.querySelector('mark')||el);
 }
@@ -363,7 +384,7 @@ lang=v?v.lang:dl;
 }else lang=dl;
 setTimeout(function(){
 if(my!==sid)return;
-var qd={},started=false;
+var qd={},started=false,bi=-1;
 function mk(ix){
 if(ix>=cs.length||qd[ix])return;qd[ix]=1;var c=cs[ix];
 var u=new SpeechSynthesisUtterance(txt.slice(c.s,c.e));
@@ -372,22 +393,27 @@ u.lang=lang;u.rate=rate;u.pitch=pitch;
 u.onstart=function(){
 if(my!==sid)return;
 started=true;talk(true);mk(ix+2);
-clr();cur=c;bc=0;pf=false;est={k:0,w:[],D:0};t0=Date.now();msg.textContent=rdMsg(c.s);
-tm=setTimeout(function(){if(my===sid&&cur===c&&!bc)startEst(c,Date.now()-t0,rate);},350);
+clr();cur=c;bc=0;bi=-1;pf=false;est={k:0,w:[],D:0};t0=Date.now();msg.textContent=rdMsg(c.s);
+startEst(c,0,rate);
 };
 u.onboundary=function(e){
 if(my!==sid)return;
 if(e.name&&e.name!=='word')return;
-bc++;clr();
-var i=e.charIndex+c.s,m=/\S+/.exec(orig_.slice(i));
-render(i,m?m[0].length:1);
+if(e.charIndex<=bi)return;
+bi=e.charIndex;bc++;
+var i=e.charIndex+c.s,kk=-1,j;
+for(j=0;j<est.w.length;j++){if(est.w[j].i>=i){kk=j;break;}}
+if(kk>=0&&cur===c){
+clr();est.k=kk;var w=est.w[kk];render(w.i,w.l);
+tm=setTimeout(function(){step(kk+1)},est.D*w.f);
+}else{var m=/\S+/.exec(orig_.slice(i));render(i,m?m[0].length:1);}
 };
 u.onend=function(){
 if(my!==sid)return;
 clr();
 var len=c.e-c.s,a=Date.now()-t0;
-if(!bc&&!pf&&len>15&&a>200){var obs=a/len*rate;mpc1=cal?0.5*mpc1+0.5*obs:obs;cal=true;}
-if(ix===cs.length-1){unwake();talk(false);if(pa>=0){pe[pa].className='p';pe[pa].textContent=orig_.slice(paras[pa].s,paras[pa].e);pa=-1;}if(!nextSec())msg.textContent='Tap any paragraph to read from there.';}
+if(!pf&&len>15&&a>200){var obs=a/len*rate;mpc1=cal?0.5*mpc1+0.5*obs:obs;cal=true;}
+if(ix===cs.length-1){unwake();talk(false);if(pa>=0){pe[pa].className=pcls(pa);pe[pa].textContent=orig_.slice(paras[pa].s,paras[pa].e);pa=-1;}if(!nextSec())msg.textContent='Tap any paragraph to read from there.';}
 else{var nx=cs[ix+1],m2=/\S+/.exec(orig_.slice(nx.s));render(nx.s,m2?m2[0].length:1);}
 };
 u.onerror=function(e){
@@ -437,6 +463,14 @@ function chunkText(src,size){var ch=[],cur='';src.split('\n').forEach(function(l
 function clean(t){return t.replace(/\[Page \d+\]\n?/g,'');}
 function spread(src,max){src=clean(src);if(src.length<=max)return src;var k=4,per=Math.floor(max/k),out=[],stp=(src.length-per)/(k-1);for(var i=0;i<k;i++){var a=Math.round(i*stp),b=src.indexOf('\n',a);if(b<0||b>a+500)b=a;out.push(src.slice(b,b+per));}return out.join('\n...\n');}
 function relevant(src,q,max){src=clean(src);if(src.length<=max)return src;var ws=q.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu)||[];var ch=chunkText(src,1500).map(function(c,i){var lc=c.toLowerCase(),sc=0;ws.forEach(function(w){var p=0,n=0;while((p=lc.indexOf(w,p))>=0&&n<20){n++;p+=w.length;}sc+=n;});return{i:i,c:c,s:sc};});ch.sort(function(a,b){return b.s-a.s;});var pick=[],tot=0;for(var j=0;j<ch.length&&tot+ch[j].c.length<=max;j++){pick.push(ch[j]);tot+=ch[j].c.length;}pick.sort(function(a,b){return a.i-b.i;});return pick.map(function(x){return x.c;}).join('\n...\n');}
+function fm(what){return navigator.onLine?'\u26A0 '+what+' The server is busy. Please tap again in a moment. (If it keeps happening, add a free AI key with the \uD83D\uDD11 button.)':'\uD83D\uDCF5 No internet. Please connect to the internet and try again.';}
+(function(){
+var nb=document.createElement('div');nb.id='netb';nb.hidden=navigator.onLine;nb.textContent='\uD83D\uDCF5 No internet';
+var cs=document.createElement('style');cs.textContent='#netb{position:fixed;top:0;left:0;right:0;z-index:20000;background:#b3261e;color:#fff;text-align:center;padding:.35rem;font:600 .95rem system-ui,sans-serif}#netb[hidden]{display:none}';
+document.head.appendChild(cs);document.body.appendChild(nb);
+window.addEventListener('offline',function(){nb.style.background='#b3261e';nb.textContent='\uD83D\uDCF5 No internet';nb.hidden=false;});
+window.addEventListener('online',function(){nb.style.background='#1b7f4b';nb.textContent='\u2705 Internet is back';nb.hidden=false;setTimeout(function(){if(navigator.onLine)nb.hidden=true;},2500);});
+})();
 function noteLen(){if(SEC){SEC.ls=(SEC.ls||0)+orig_.length;SEC.lc=(SEC.lc||0)+1;}}
 function getSec(i){
 if(!SEC||i>=SEC.parts.length)return null;
@@ -476,10 +510,14 @@ var ac=new AbortController(),t=setTimeout(function(){ac.abort()},ms);
 return fetch(u,{signal:ac.signal}).then(function(r){clearTimeout(t);return r},function(e){clearTimeout(t);throw e});
 }
 function piece(q,tl){
-return ft('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl='+tl+'&dt=t&q='+encodeURIComponent(q),15000)
-.then(function(r){return r.json()}).then(function(j){return j[0].map(function(x){return x[0]}).join('')})
-.catch(function(){return ft('https://api.mymemory.translated.net/get?q='+encodeURIComponent(q)+'&langpair=Autodetect|'+tl,15000)
-.then(function(r){return r.json()}).then(function(j){if(j.responseStatus!=200)throw 0;return j.responseData.translatedText})});
+if(!navigator.onLine)return Promise.reject('offline');
+function wait(ms){return new Promise(function(r){setTimeout(r,ms);});}
+function g(){return ft('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl='+tl+'&dt=t&q='+encodeURIComponent(q),15000)
+.then(function(r){return r.json()}).then(function(j){return j[0].map(function(x){return x[0]}).join('')});}
+function mm(){return ft('https://api.mymemory.translated.net/get?q='+encodeURIComponent(q)+'&langpair=Autodetect|'+tl,15000)
+.then(function(r){return r.json()}).then(function(j){if(j.responseStatus!=200)throw 0;return j.responseData.translatedText});}
+function ai(){return aiText('Translate the text to '+((tgt&&tgt.n)||tl)+'. Reply with only the translation, nothing else.',q,60000).then(function(x){x=(x||'').trim();if(!x)throw 0;return x;});}
+return g().catch(function(){return wait(800).then(g);}).catch(mm).catch(function(){return wait(1500).then(mm);}).catch(ai);
 }
 function pieces(line){
 var ps=[],c_='',ss=line.match(/[^.!?\n\u06D4\u061F\u0964\u3002\uFF01\uFF1F]+[.!?\u06D4\u061F\u0964\u3002\uFF01\uFF1F]*/g)||[line];
@@ -496,14 +534,14 @@ if(i>=tasks.length)return Promise.resolve();
 var t=tasks[i++];
 return piece(t.q,tl).then(function(x){res[t.li][t.pi]=x;}).then(worker);
 }
-var ws=[];for(var k=0;k<4;k++)ws.push(worker());
+var ws=[];for(var k=0;k<2;k++)ws.push(worker());
 return Promise.all(ws).then(function(){return res.map(function(a){return a.join(' ')}).join('\n')});
 }
 var forceOnl=false,onlFailed=false;
 function mode(){if(forceOnl)return 'online';return sel.value==='-2'?'auto':(sel.value==='-1'?'def':(sel.value==='-3'?'online':'sel'));}
 function teach(o,L){
 var lang=L?L.n:'the same language as the text';
-var sys='You are a kind, clear teacher giving a spoken lecture to a student. Explain the given text in '+lang+'. Keep the whole lecture to about 300 words. First explain the main idea simply, then go through each point with extra details, reasons, simple examples and things to remember, then finish with a short summary. Write plain spoken paragraphs only: no markdown, no headings, no bullet symbols, no emojis.';
+var sys='You are a kind, clear teacher giving a spoken lecture to a student. Explain the given text in '+lang+'. Keep the whole lecture to about 300 words. First explain the main idea simply, then go through each point. Facts that come from the text must match it exactly. When you add extra explanation, reasons or examples, keep them well-known and correct. Finish with a short summary. Write plain spoken paragraphs only: no markdown, no headings, no bullet symbols, no emojis.';
 return aiText(sys,o.replace(/\[Page \d+\]\n?/g,'').slice(0,6000),60000).then(function(x){x=x.replace(/[#*_`>~|]/g,' ').replace(/\n{3,}/g,'\n\n').trim();if(!x)throw 0;return x;});
 }
 var forceTxt=null;
@@ -529,16 +567,16 @@ if(o.length>3000){
 SEC={parts:splitSecs(o),i:0,p:[],tc:tc,tl:tgt?tgt.tl:'',tgt:tgt};
 busy=true;msg.textContent='\u23F3 '+(tc?'Teacher is preparing part 1 of ':'Translating part 1 of ')+SEC.parts.length+'...';
 var S1=SEC;partPg=secInfo(S1,0);msg.textContent='\u23F3 Preparing... '+partPg+'  |  '+timeLeft(true);
-getSec(0).then(function(t){busy=false;if(SEC!==S1)return;go(t);getSec(1);}).catch(function(){busy=false;msg.textContent='\u26A0 Translation failed. Check your internet. If it keeps failing, add a free AI key with the \uD83D\uDD11 button.';});
+getSec(0).then(function(t){busy=false;if(SEC!==S1)return;go(t);getSec(1);}).catch(function(){busy=false;msg.textContent=fm('Translation failed.');});
 return;
 }
 if(cache[key]){go(cache[key]);return;}
 busy=true;
 var job;
-if(tc){msg.textContent='\u23F3 Teacher is preparing the lecture...';job=teach(o,tgt);}
-else{msg.textContent='\u23F3 Translating to '+tgt.n+'...';job=tr(o.replace(/[#*_`>~|]/g,' '),tgt.tl);}
+if(tc){msg.textContent='\u23F3 Loading... Teacher is preparing the lecture...';job=teach(o,tgt);}
+else{msg.textContent='\u23F3 Loading... Translating to '+tgt.n+'...';job=tr(o.replace(/[#*_`>~|]/g,' '),tgt.tl);}
 job.then(function(t){busy=false;cache[key]=t;go(t);})
-.catch(function(){busy=false;msg.textContent=tc?'\u26A0 Teacher could not respond. Check your internet. If it keeps failing, add a free AI key with the \uD83D\uDD11 button.':'\u26A0 Translation failed. Check your internet. If it keeps failing, add a free AI key with the \uD83D\uDD11 button.';});
+.catch(function(){busy=false;msg.textContent=tc?fm('Teacher could not respond.'):fm('Translation failed.');});
 };
 var PROXY='PASTE_WORKER_URL_HERE';
 function getCode(){try{return localStorage.getItem('tr_cc')||'';}catch(e){return '';}}
@@ -551,23 +589,64 @@ var c=j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].co
 if(!x.trim())throw 'Class AI empty';return x;
 });
 }
-function gkCall(body){
-var key=getKey(),ms=['gemini-flash-latest','gemini-2.5-flash'],last='';
+var GKM=null;
+function gkReset(){GKM=null;try{localStorage.removeItem('tr_gm');}catch(e){}}
+function gkCall(body,onStep,tmo){
+var t0g=Date.now(),key=getKey().replace(/\s+/g,'').replace(/[\u2026.]+$/,''),base='https://generativelanguage.googleapis.com/v1beta/models',errs=[];
+function fT(u,o,ms){var ac=new AbortController(),tt=setTimeout(function(){ac.abort();},ms);o=o||{};o.signal=ac.signal;return fetch(u,o).then(function(r){clearTimeout(tt);return r;},function(e){clearTimeout(tt);throw (e&&e.name==='AbortError')?'timeout':e;});}
+function fail(r){return r.text().then(function(t){var m='';try{m=(JSON.parse(t).error||{}).message||'';}catch(e){}throw 'HTTP '+r.status+(m?' - '+m.slice(0,90):'');});}
+function ok(r){if(!r.ok)return fail(r);return r.json();}
+function parse(j){var c=j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts,x=c?c.map(function(q){return q.text||''}).join(''):'';if(!x.trim())throw 'empty';return x;}
+function vnum(n){var m=/gemini-(\d+(?:\.\d+)?)/.exec(n);return m?parseFloat(m[1]):0;}
+function listModels(){
+if(GKM)return Promise.resolve(GKM);
+return fT(base+'?pageSize=200',{headers:{'x-goog-api-key':key}},12000).then(ok).then(function(j){
+var l=(j.models||[]).filter(function(m){return (m.supportedGenerationMethods||[]).indexOf('generateContent')>=0;})
+.map(function(m){return m.name.replace('models/','');})
+.filter(function(n){return /^gemini-/.test(n)&&/flash/.test(n)&&!/image|tts|live|audio|embed|robotics|omni|transcribe|thinking|exp|preview|latest/i.test(n);});
+l.sort(function(x,y){var lx=/lite/.test(x)?1:0,ly=/lite/.test(y)?1:0;if(lx!==ly)return lx-ly;return vnum(y)-vnum(x);});
+GKM=l;return l;
+}).catch(function(e){
+if(typeof e==='string'&&/HTTP (400|401|403)/.test(e))throw 'Key not accepted: '+e;
+return [];
+});
+}
+function viaHeader(m){return fT(base+'/'+m+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)},tmo||30000).then(ok).then(parse);}
+function viaQuery(m){return fT(base+'/'+m+':generateContent?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)},tmo||30000).then(ok).then(parse);}
+return listModels().then(function(dyn){
+var wm='';try{wm=localStorage.getItem('tr_gm')||'';}catch(e){}
+var ms=[];
+var nl=dyn.filter(function(n){return !/lite/.test(n);}).slice(0,2),lt=dyn.filter(function(n){return /lite/.test(n);}).slice(0,2);
+[wm].concat(nl,lt,['gemini-flash-latest','gemini-3.6-flash','gemini-3.5-flash-lite']).forEach(function(n){if(n&&ms.indexOf(n)<0)ms.push(n);});
+ms=ms.slice(0,5);
 function t(i){
-if(i>=ms.length)return Promise.reject('Gemini failed ('+last+')');
-return fetch('https://generativelanguage.googleapis.com/v1beta/models/'+ms[i]+':generateContent?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
-.then(function(r){if(!r.ok)throw 'HTTP '+r.status;return r.json();})
-.then(function(j){var c=j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts,x=c?c.map(function(q){return q.text||''}).join(''):'';if(!x.trim())throw 'empty';return x;})
-.catch(function(e){last=ms[i]+' '+(typeof e==='string'?e:'network');return t(i+1);});
+if(i>=ms.length||(i>0&&Date.now()-t0g>(tmo?100000:50000)))return Promise.reject('Gemini failed ('+errs.slice(0,2).join('; ')+')');
+if(onStep)onStep(ms[i]);
+return viaHeader(ms[i]).catch(function(e1){
+var again=(typeof e1!=='string')||/^HTTP (400|401|403)/.test(e1);
+if(!again){errs.push(ms[i]+' '+e1);throw 0;}
+return viaQuery(ms[i]).catch(function(e2){
+errs.push(ms[i]+' '+(typeof e1==='string'?e1:(typeof e2==='string'?e2:'network')));
+throw 0;
+});
+}).then(function(x){try{localStorage.setItem('tr_gm',ms[i]);}catch(e){}return x;},function(){return t(i+1);});
 }
 return t(0);
+});
 }
+var ACC=' ACCURACY RULES: Be factually correct, especially for medical and technical definitions. Use the given text as the main source and never contradict it. Do not invent facts, numbers, names or definitions. If something is not in the text and you are not sure, say so briefly instead of guessing. Keep medical and technical terms in English letters exactly as written.';
 function aiText(sys,usr,ms){
-var body={systemInstruction:{parts:[{text:sys}]},contents:[{role:'user',parts:[{text:usr}]}]},chain=[];
+if(!navigator.onLine)return Promise.reject('offline');
+sys=sys+ACC;
+var body={systemInstruction:{parts:[{text:sys}]},contents:[{role:'user',parts:[{text:usr}]}]};
+function once(){
+var chain=[];
 if(getKey())chain.push(function(){return gkCall(body);});
 if(proxyOn())chain.push(function(){return gp(body);});
 chain.push(function(){return aiPost([{role:'system',content:sys},{role:'user',content:usr}],ms);});
 return chain.reduce(function(p,fn){return p.catch(fn);},Promise.reject('start'));
+}
+return once().catch(function(){return new Promise(function(r){setTimeout(r,2500);}).then(once);});
 }
 (function(){
 try{
@@ -582,7 +661,7 @@ setTimeout(function(){msg.textContent='\u2705 Class code added automatically. Ph
 function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
 function aiPost(messages,ms){
 var ac=new AbortController(),t=setTimeout(function(){ac.abort()},ms);
-return fetch('https://text.pollinations.ai/',{method:'POST',headers:{'Content-Type':'application/json'},signal:ac.signal,body:JSON.stringify({model:'openai',messages:messages})})
+return fetch('https://text.pollinations.ai/',{method:'POST',headers:{'Content-Type':'application/json'},signal:ac.signal,body:JSON.stringify({model:'openai',temperature:0.2,messages:messages})})
 .then(function(r){clearTimeout(t);if(!r.ok)throw 0;return r.text()})
 .then(function(x){x=x.trim();if(!x)throw 0;return x;});
 }
@@ -853,7 +932,7 @@ else if(/^image\//.test(ty)||/\.(png|jpe?g|webp|bmp|gif)$/.test(nm))p=readImg(f)
 else if(/\.(html?|xhtml)$/.test(nm)||ty==='text/html')p=f.text().then(htmlText);
 else if(/\.(doc|ppt|xls|xlsx|zip|rar|mp3|mp4|apk|exe)$/.test(nm))p=Promise.reject('This file type is not supported. Use PDF, DOCX, PPTX, EPUB, TXT, HTML or a picture.');
 else p=f.text().then(function(s){return /\.rtf$/.test(nm)?s.replace(/\\par[d]?/g,'\n').replace(/\\'[0-9a-f]{2}/gi,'').replace(/\\[a-z]+-?\d* ?/gi,'').replace(/[{}]/g,''):s;});
-p.then(function(t){fdone(t,note);}).catch(function(e){busy=false;msg.textContent=(e==='Cancelled.')?'Cancelled.':'⚠ Could not read the file. '+(typeof e==='string'&&e!=='script'?e:'Check your internet and try again.');});
+p.then(function(t){fdone(t,note);}).catch(function(e){busy=false;msg.textContent=(e==='Cancelled.')?'Cancelled.':(!navigator.onLine?'\uD83D\uDCF5 No internet. Please connect to the internet and try again.':'⚠ Could not read the file. '+(typeof e==='string'&&e!=='script'&&e!=='offline'?e:'Please try again in a moment.'));});
 };
 /* Mic typing */
 var rec=null,micOn=false;
@@ -900,14 +979,14 @@ st.style.marginTop='.8rem';
 go.onclick=function(){
 if(busy)return;
 busy=true;tgt=curLang();go.disabled=true;
-st.textContent='\u23F3 Teacher is preparing the quiz...';
+st.textContent='\u23F3 Loading... Teacher is preparing the quiz...';
 var lang=tgt?tgt.n:'the same language as the text';
 aiText('You are a teacher making a quiz. Create exactly '+nS.value+' multiple-choice questions of '+lS.value+' difficulty from the text. Write the questions and options in '+lang+'. Return ONLY a JSON array with no markdown, like [{"q":"question","o":["option A","option B","option C","option D"],"a":0,"w":"one short sentence explaining the answer"}] where a is the index (0 to 3) of the correct option.',spread(src,5000),120000)
 .then(function(x){
 var a=x.indexOf('['),b=x.lastIndexOf(']'),qs=JSON.parse(x.slice(a,b+1)).filter(function(q){return q&&typeof q.q==='string'&&Array.isArray(q.o)&&q.o.length>1&&Number.isInteger(q.a)&&q.a>=0&&q.a<q.o.length;});
 if(!qs.length)throw 0;
 busy=false;runQuiz(qs);
-}).catch(function(){busy=false;go.disabled=false;st.textContent='\u26A0 Could not make the quiz. Check your internet. If it keeps failing, add a free AI key with the \uD83D\uDD11 button.';});
+}).catch(function(){busy=false;go.disabled=false;st.textContent=fm('Could not make the quiz.');});
 };
 qb.appendChild(go);qb.appendChild(st);
 }
@@ -978,7 +1057,7 @@ function ask(){
 var q=inp.value.trim();
 if(!q||busy)return;
 busy=true;go.disabled=true;tgt=curLang();
-st.textContent='\u23F3 Teacher is thinking...';
+st.textContent='\u23F3 Loading... Teacher is thinking...';
 var lang=tgt?tgt.n:'the same language as the question';
 aiText("You are a kind, clear teacher. A student asks a question about the study text. Answer in "+lang+". Use the text first. If the text does not contain the answer, say so in one short sentence and then give a brief helpful answer from general knowledge. Keep it under 150 words. Plain text only: no markdown, no emojis.",'STUDY TEXT:\n'+relevant(src,q,6000)+'\n\nQUESTION: '+q,90000)
 .then(function(x){
@@ -987,10 +1066,10 @@ if(!x)throw 0;
 var d=el('div','rv');d.dir='auto';
 d.appendChild(el('b','',q));
 var a=el('div','',x);a.style.whiteSpace='pre-wrap';a.style.marginTop='.4rem';d.appendChild(a);
-var sp=el('button','s','\uD83D\uDD0A Listen');sp.onclick=function(){speakAns(x,sp);};d.appendChild(sp);
+var sp=el('button','s','\uD83D\uDD0A Listen');sp.onclick=function(){speakAns(x,sp,a);};d.appendChild(sp);
 lst.insertBefore(d,lst.firstChild);
 inp.value='';st.textContent='';busy=false;go.disabled=false;
-}).catch(function(){busy=false;go.disabled=false;st.textContent='\u26A0 Could not get an answer. Check your internet. If it keeps failing, add a free AI key with the \uD83D\uDD11 button.';});
+}).catch(function(){busy=false;go.disabled=false;st.textContent=fm('Could not get an answer.');});
 }
 go.onclick=ask;
 inp.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();ask();}};
@@ -1029,14 +1108,14 @@ st.style.marginTop='.8rem';
 go.onclick=function(){
 if(busy)return;
 busy=true;tgt=curLang();go.disabled=true;
-st.textContent='\u23F3 Teacher is preparing the test...';
+st.textContent='\u23F3 Loading... Teacher is preparing the test...';
 var lang=tgt?tgt.n:'the same language as the text';
 aiText('You are a teacher setting a written exam. Create exactly '+nS.value+' short-answer questions of '+lS.value+' difficulty from the text. Each question must be answerable in 1 to 3 sentences. Write in '+lang+'. Return ONLY a JSON array with no markdown, like [{"q":"question","a":"model answer in 1 or 2 sentences"}].',spread(src,5000),120000)
 .then(function(x){
 var qs=jparse(x,'[',']').filter(function(q){return q&&typeof q.q==='string'&&typeof q.a==='string';});
 if(!qs.length)throw 0;
 busy=false;runTest(qs,+tS.value);
-}).catch(function(){busy=false;go.disabled=false;st.textContent='\u26A0 Could not make the test. Check your internet. If it keeps failing, add a free AI key with the \uD83D\uDD11 button.';});
+}).catch(function(){busy=false;go.disabled=false;st.textContent=fm('Could not make the test.');});
 };
 qb.appendChild(go);qb.appendChild(st);
 }
@@ -1059,7 +1138,7 @@ function submit(){
 if(busy||done)return;
 if(tmr){clearInterval(tmr);tmr=null;}
 busy=true;sb.disabled=true;tgt=curLang();
-st.textContent='\u23F3 Teacher is marking your answers...';
+st.textContent='\u23F3 Loading... Teacher is marking your answers...';
 var ans=tas.map(function(t){return t.value.trim();}),lang=tgt?tgt.n:'the same language as the questions';
 var items=qs.map(function(q,i){return {question:q.q,model_answer:q.a,student_answer:ans[i]};});
 aiText('You are a fair teacher marking a written test. For each item compare the student answer with the model answer. Give a score from 0 to '+M+' (steps of 0.5; give 0 if the answer is empty or wrong, partial marks for partly correct). Write one short feedback sentence in '+lang+' for each item. Return ONLY a JSON array in the same order, like [{"s":1.5,"f":"feedback"}].',JSON.stringify(items),120000)
@@ -1067,7 +1146,7 @@ aiText('You are a fair teacher marking a written test. For each item compare the
 var r=jparse(x,'[',']');
 if(!Array.isArray(r)||r.length<qs.length)throw 0;
 busy=false;done=true;showResult(r);
-}).catch(function(){busy=false;sb.disabled=false;st.textContent='\u26A0 Could not mark the test. Check your internet and tap Submit again. Your answers are kept.';if(mins&&left>0){}});
+}).catch(function(){busy=false;sb.disabled=false;st.textContent=fm('Could not mark the test.')+(navigator.onLine?' Tap Submit again. Your answers are kept.':' Your answers are kept.');if(mins&&left>0){}});
 }
 function showResult(r){
 var sc=0,rows=qs.map(function(q,i){
@@ -1134,22 +1213,46 @@ b.onclick=function(){var o=document.title;document.title=ttl||'My Teacher';windo
 r.appendChild(a);r.appendChild(b);return r;
 }
 /* ---- Listen to an answer ---- */
+var ttsHL=null;
+function wordHL(box,txt,rate){
+var ws=[],W=0,rx=/\S+/g,m,D,k=0,timer=null,done=false;
+while((m=rx.exec(txt))){var t=m[0],wt=t.length+1+(/[.!?\u06D4\u061F\u0964\u3002]$/.test(t)?5:(/[,;:\u060C]$/.test(t)?2:0));ws.push({i:m.index,l:t.length,wt:wt});W+=wt;}
+ws.forEach(function(w){w.f=w.wt/W;});
+D=(mpc1/(rate||1))*txt.length;
+function show(w){
+box.innerHTML=esc(txt.slice(0,w.i))+'<mark>'+esc(txt.substr(w.i,w.l))+'</mark>'+esc(txt.slice(w.i+w.l));
+var mk=box.querySelector('mark');try{if(mk&&mk.scrollIntoView)mk.scrollIntoView({block:'nearest'});}catch(e){}
+}
+function step(){if(done||k>=ws.length)return;var w=ws[k++];show(w);timer=setTimeout(step,D*w.f);}
+return{
+start:function(){if(timer)clearTimeout(timer);k=0;step();},
+sync:function(ci){if(done)return;for(var j=0;j<ws.length;j++){if(ws[j].i>=ci){if(timer)clearTimeout(timer);k=j;step();return;}}},
+stop:function(){done=true;if(timer)clearTimeout(timer);}
+};
+}
 function qSpeakStop(){
+if(ttsHL){ttsHL.stop();ttsHL=null;}
 ttsId++;
 try{S.cancel();}catch(e){}
 if(ttsAu){try{ttsAu.onended=ttsAu.onerror=null;ttsAu.pause();}catch(e){}ttsAu=null;}
 if(ttsBtn){ttsBtn.textContent='\uD83D\uDD0A Listen';ttsBtn=null;}
 if(arec){try{arec.abort();}catch(e){}arec=null;}
 }
-function speakAns(txt,btn){
+function speakAns(txt,btn,box,ovr){
 if(ttsBtn===btn){qSpeakStop();return;}
 qSpeakStop();
 ttsBtn=btn;btn.textContent='\u23F9 Stop';
-var my=ttsId,L=curLang(),ar=/[\u0600-\u06FF]/.test(txt),lang=L?L.sc:(ar?'ur-PK':'en-US'),pre=L?preOf(L):(ar?/^ur/i:/^en/i);
-function fin(){if(my===ttsId&&ttsBtn===btn){btn.textContent='\uD83D\uDD0A Listen';ttsBtn=null;}}
+var shown=box?box.textContent:'',hl=null,hlTxt='';
+if(box){txt=txt.replace(/\s+/g,' ').trim();hlTxt=txt;hl=wordHL(box,hlTxt,+rt.value||1);ttsHL=hl;}
+function hlEnd(){if(hl){hl.stop();if(ttsHL===hl)ttsHL=null;try{box.textContent=shown;}catch(e){}hl=null;}}
+var my=ttsId,L=ovr||curLang(),ar=/[\u0600-\u06FF]/.test(txt),lang=L?L.sc:(ar?'ur-PK':'en-US'),pre=L?preOf(L):(ar?/^ur/i:/^en/i);
+function fin(){hlEnd();if(my===ttsId&&ttsBtn===btn){btn.textContent='\uD83D\uDD0A Listen';ttsBtn=null;}}
 var vs=S.getVoices(),v=vs.filter(function(x){return pre.test(x.lang);})[0];
 if(v){
 var u=new SpeechSynthesisUtterance(txt);u.voice=v;u.lang=v.lang;u.rate=+rt.value||1;
+var bi2=-1;
+u.onstart=function(){if(my===ttsId&&hl)hl.start();};
+u.onboundary=function(e){if(my!==ttsId||!hl||(e.name&&e.name!=='word'))return;if(e.charIndex<=bi2)return;bi2=e.charIndex;hl.sync(e.charIndex);};
 u.onend=fin;u.onerror=fin;S.speak(u);return;
 }
 var code=L?(L.tl==='he'?'iw':L.tl):(ar?'ur':'en'),parts=[];
@@ -1158,12 +1261,15 @@ x=x.trim();
 while(x.length>180){var cut=x.lastIndexOf(' ',170);if(cut<=0)cut=170;parts.push(x.slice(0,cut));x=x.slice(cut).trim();}
 if(x)parts.push(x);
 });
+var offs=[],cursor=0;
+parts.forEach(function(x){var ix=hlTxt.indexOf(x,cursor);if(ix<0)ix=cursor;offs.push(ix);cursor=ix+x.length;});
 function nx(i){
 if(my!==ttsId)return;
 if(i>=parts.length){fin();return;}
 var a=new Audio('https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl='+code+'&q='+encodeURIComponent(parts[i]));
 a.playbackRate=+rt.value||1;ttsAu=a;
 a.onended=function(){nx(i+1);};a.onerror=fin;
+a.onplaying=function(){if(my===ttsId&&hl){if(i===0)hl.start();else hl.sync(offs[i]);}};
 var p=a.play();if(p&&p.catch)p.catch(fin);
 }
 nx(0);
@@ -1183,14 +1289,14 @@ var go=el('button','','Make flashcards');
 go.onclick=function(){
 if(busy)return;
 busy=true;tgt=curLang();go.disabled=true;
-st.textContent='\u23F3 Teacher is making the cards...';
+st.textContent='\u23F3 Loading... Teacher is making the cards...';
 var lang=tgt?tgt.n:'the same language as the text';
 aiText('You are a teacher making revision flashcards. Create exactly '+nS.value+' flashcards from the text. Write in '+lang+'. Each card has a short front (a question, term or key idea) and a clear back (the answer in 1 or 2 sentences). Return ONLY a JSON array with no markdown, like [{"f":"front","b":"back"}].',spread(src,6000),120000)
 .then(function(x){
 var cs=jparse(x,'[',']').filter(function(c){return c&&typeof c.f==='string'&&typeof c.b==='string';});
 if(!cs.length)throw 0;
 lsSet('tr_deck',cs);busy=false;runCards(cs,false);
-}).catch(function(){busy=false;go.disabled=false;st.textContent='\u26A0 Could not make the cards. Check your internet. If it keeps failing, add a free AI key with the \uD83D\uDD11 button.';});
+}).catch(function(){busy=false;go.disabled=false;st.textContent=fm('Could not make the cards.');});
 };
 qb.appendChild(go);
 }
@@ -1266,7 +1372,7 @@ qb.appendChild(cl);
 }
 }
 /* ---- Summary ---- */
-var XTX='',XBASE='',xbtn=document.createElement('button'),xhide=null,xov=document.createElement('div');
+var XID=0,XTX='',XBASE='',xbtn=document.createElement('button'),xhide=null,xov=document.createElement('div');
 xbtn.id='xpl';xbtn.textContent='\uD83D\uDCA1 Explain';xbtn.hidden=true;
 xov.id='xov';xov.hidden=true;
 xov.innerHTML='<div id="xsh"><div id="xhd"><b>\uD83D\uDCA1 Explain</b><button id="xcl" class="s">\u2715 Close</button></div><div id="xsel" class="qf"></div><div id="xst" class="m"></div><div id="xbd"></div></div>';
@@ -1305,8 +1411,8 @@ function qExplain(txt,extra,base){
 qSpeakStop();
 xov.hidden=false;
 $('xsel').textContent=txt.length>300?txt.slice(0,300)+'...':txt;
-var st=$('xst'),out=$('xbd');
-st.textContent='\u23F3 Teacher is explaining...';out.innerHTML='';
+var my=++XID,st=$('xst'),out=$('xbd');
+st.textContent='\u23F3 Loading... Teacher is explaining...';out.innerHTML='';
 $('xsh').dir='auto';$('xsh').scrollTop=0;
 var L=curLang(),lang=L?L.n:'the same language as the selected text',ctx='';
 try{
@@ -1315,17 +1421,24 @@ var ws=txt.split(' ').slice(0,4).map(function(w){return w.replace(/[.*+?^${}()|[
 var m=base.match(new RegExp(ws.join('\\s+')));
 if(m)ctx=clean(base.slice(Math.max(0,m.index-1200),m.index+txt.length+1200));
 }catch(e){}
-aiText('You are a kind, clear teacher. The student selected a part of the study text and wants an extra explanation. Explain it in '+lang+' in simple words, in 4 to 8 short sentences: what it means, why it matters, and one easy example. If it is a medical or technical term, give its meaning first. '+(extra||'')+' Use the context if it helps. Plain text only: no markdown symbols and no emojis.','SELECTED TEXT:\n'+txt+(ctx?'\n\nCONTEXT FROM THE TEXT:\n'+ctx:''),90000)
+(function att(n){aiText('You are a kind, clear teacher. The student selected a part of the study text and wants an extra explanation. Explain it in '+lang+' in simple words, in 4 to 8 short sentences: what it means, why it matters, and one easy example. If it is a medical or technical term, give its meaning first. '+(extra||'')+' If the context defines or explains the selected text, follow the context exactly. If the context does not, say briefly (in the reply language) that this is not in the text, and then give only well-known, correct facts. If you are not sure, say that you are not sure. Plain text only: no markdown symbols and no emojis.','SELECTED TEXT:\n'+txt+(ctx?'\n\nCONTEXT FROM THE TEXT:\n'+ctx:''),90000)
 .then(function(x){
+if(my!==XID)return;
 x=x.replace(/[#*_`>~|]/g,' ').replace(/\n{3,}/g,'\n\n').trim();
 if(!x)throw 0;
 st.textContent='';
 var d=el('div','rv',x);d.dir='auto';d.style.whiteSpace='pre-wrap';out.appendChild(d);
 var sp=el('button','s','\uD83D\uDD0A Listen'),sm=el('button','s','\uD83E\uDDD2 Simpler');
-sp.onclick=function(){speakAns(x,sp);};
+sp.onclick=function(){speakAns(x,sp,d);};
 sm.onclick=function(){qExplain(txt,'Use very simple everyday words, as for a beginner.',base);};
 out.appendChild(sp);out.appendChild(sm);
-}).catch(function(){st.textContent='\u26A0 Could not get an explanation. Check your internet. If it keeps failing, add a free AI key with the \uD83D\uDD11 button.';});
+}).catch(function(){
+if(my!==XID)return;
+if(n<2){st.textContent='\u23F3 Trying again...';setTimeout(function(){if(my===XID)att(n+1);},2000);return;}
+st.textContent=fm('Could not explain this.');
+var rt_=el('button','s','\uD83D\uDD04 Try again');rt_.onclick=function(){qExplain(txt,extra,base);};out.innerHTML='';out.appendChild(rt_);
+});
+})(0);
 }
 function qSum(){
 qb.innerHTML='';qb.dir='auto';qb.scrollTop=0;
@@ -1357,7 +1470,7 @@ aiText(fs_,txt,90000).then(resolve).catch(reject);
 function combine(){
 if(done)return;done=true;sb.style.display='none';unwake();
 if(!parts.length){reject(0);return;}
-st.textContent='\u23F3 Teacher is writing the final summary...';
+st.textContent='\u23F3 Loading... Teacher is writing the final summary...';
 reduce(parts.join('\n'));
 }
 sb.onclick=function(){halted=true;combine();};
@@ -1389,22 +1502,54 @@ if(cur.length+l.length>5000&&cur){ch.push(cur);cur='';}
 cur+=l+'\n';
 });
 if(cur.trim())ch.push(cur);
-var sysP='You are a teacher making exam revision notes. From the given text, list EVERY term, name or concept that is defined or explained, each as one line: "- Term: short meaning". Include all of them and do not skip any. Use only what is in the text and invent nothing. If the text has no terms, reply NONE. Write in '+lang+'. Plain text only: no markdown symbols such as * or # or backticks, and no emojis.';
+var sysP='You are a careful teacher making exam revision notes. From the given text, list EVERY term, name or concept that the text itself defines or explains, each as one line: "- Term: meaning". Keep every meaning SHORT: one short sentence of at most 20 words, using the text\'s own key words. Leave out examples, lists, causes and extra detail. Include only terms that appear in the text. Never add outside knowledge and never change the meaning. If the text has no terms, reply NONE. Write in '+lang+'. Plain text only: no markdown symbols such as * or # or backticks, and no emojis.';
 function pgs(t){var a=(t.match(/\[Page (\d+)\]/g)||[]).map(function(z){return +z.replace(/\D/g,'');});return a.length?'Pages '+a[0]+(a[a.length-1]!==a[0]?'-'+a[a.length-1]:''):'';}
-function addTerms(x){
+var dropped=0;
+function supported(l,chunk){
+if(tgt)return true;
+var lc=chunk.toLowerCase(),i=l.indexOf(':');
+if(i<0)return true;
+var term=l.replace(/^-\s*/,'').slice(0,i-(l.length-l.replace(/^-\s*/,'').length)).toLowerCase().trim().replace(/[^\p{L}\p{N} ]/gu,' ').replace(/\s+/g,' ');
+if(term&&lc.replace(/[^\p{L}\p{N} ]/gu,' ').replace(/\s+/g,' ').indexOf(term)<0)return false;
+var ws=(l.slice(i+1).toLowerCase().match(/[\p{L}]{4,}/gu)||[]);
+if(ws.length<3)return true;
+var hit=0;ws.forEach(function(w){if(lc.indexOf(w)>=0)hit++;});
+return hit/ws.length>=0.4;
+}
+function pageOfTerm(chunk,term){
+var t=term.toLowerCase(),idx=chunk.toLowerCase().indexOf(t),pg=0,m,rx=/\[Page (\d+)\]/g;
+if(idx<0)return 0;
+while((m=rx.exec(chunk))&&m.index<=idx)pg=+m[1];
+if(!pg){var f=/\[Page (\d+)\]/.exec(chunk);pg=f?+f[1]:0;}
+return pg;
+}
+function addTerms(x,chunk){
+chunk=chunk||'';
+var plain=chunk.replace(/\[Page \d+\]\n?/g,'');
 x.replace(/[#*`>~|]/g,'').split('\n').forEach(function(l){
 l=l.trim();if(!/^-/.test(l))return;
 var k=l.replace(/^-\s*/,'').split(':')[0].toLowerCase().trim();
-if(!k||seen[k])return;seen[k]=1;res.push(l);
+if(!k||seen[k])return;
+if(chunk&&!supported(l,plain)){dropped++;return;}
+seen[k]=1;
+var ci=l.indexOf(':');
+if(ci>0){var mn=l.slice(ci+1).trim(),mw=mn.split(/\s+/);if(mw.length>25){var fs_=mn.split(/(?<=[.!?\u06D4])\s+/)[0];mn=(fs_.split(/\s+/).length<=25)?fs_:mw.slice(0,22).join(' ')+'\u2026';l=l.slice(0,ci+1)+' '+mn;}}
+var pg=chunk&&!tgt?pageOfTerm(chunk,l.replace(/^-\s*/,'').split(':')[0].trim()):0;
+res.push(pg?l+' [p.'+pg+']':l);
 });
 if(!box){box=el('div','rv','');box.dir='auto';box.style.whiteSpace='pre-wrap';out.appendChild(box);}
-box.textContent=res.join('\n');
+box.innerHTML=res.map(function(l){
+var t=l.replace(/^-\s*/,''),pg='',m=/\s*\[p\.(\d+)\]$/.exec(t);
+if(m){pg=m[1];t=t.slice(0,m.index);}
+var i=t.indexOf(':'),term=i>0?t.slice(0,i):'',mean=i>0?t.slice(i+1).trim():t;
+return '<div class="dl">'+(term?'<span class="dt">'+esc(term.trim())+'</span>: ':'')+esc(mean)+(pg?' <small>[p.'+pg+']</small>':'')+'</div>';
+}).join('');
 }
 function finish(){
 busy=false;go.disabled=false;sb.style.display='none';unwake();
-if(!res.length){st.textContent='\u26A0 Could not find terms. Check your internet. If it keeps failing, add a free AI key with the \uD83D\uDD11 button.';return;}
+if(!res.length){st.textContent=fm('Could not find terms.');return;}
 var x=res.join('\n');
-st.textContent='\u2705 Done: '+res.length+' terms and definitions.'+(halted?' (Stopped early)':'')+(skipped.length?' Skipped (AI did not answer): '+skipped.join(', ')+'.':'');
+st.textContent='\u2705 Done: '+res.length+' terms and definitions.'+(halted?' (Stopped early)':'')+(dropped?' '+dropped+' doubtful lines were removed because they were not in your text.':'')+(skipped.length?' Skipped (AI did not answer): '+skipped.join(', ')+'.':'')+' [p.N] shows the page. For important definitions, check your book.';
 var ut=el('button','','Use as text'),sv=el('button','s','\uD83D\uDCBE Save to Notes');
 ut.onclick=function(){T.value=x;qClose();msg.textContent='\u2705 Exam notes are now in the text box.';};
 sv.onclick=function(){
@@ -1422,7 +1567,7 @@ var tries=0,cur_=i;
 (function att(){
 aiText(sysP,ch[cur_].replace(/\[Page \d+\]\n?/g,'').slice(0,8000),90000).then(function(x){
 if(halted)return;
-addTerms(x);i=cur_+1;step();
+addTerms(x,ch[cur_]);i=cur_+1;step();
 }).catch(function(){
 if(halted)return;
 if(++tries<4){setTimeout(att,2500*tries);return;}
@@ -1437,7 +1582,7 @@ step();
 go.onclick=function(){
 if(busy)return;
 busy=true;tgt=curLang();go.disabled=true;out.innerHTML='';
-st.textContent='\u23F3 Teacher is writing the summary...';
+st.textContent='\u23F3 Loading... Teacher is writing the summary...';
 var lang=tgt?tgt.n:'the same language as the text',how={
 points:'Write the summary as 6 to 10 short key points. Start each point with "- ".',
 short:'Write a short summary in one or two paragraphs (about 100 words).',
@@ -1458,7 +1603,7 @@ st.textContent=saveNote('Summary: '+src.split('\n')[0],x,sub)?'\u2705 Saved to N
 };
 out.appendChild(ut);out.appendChild(sv);
 out.appendChild(actBtns(function(){return 'My Teacher - Summary\n\n'+x;},'My Teacher - Summary'));
-}).catch(function(){busy=false;go.disabled=false;st.textContent='\u26A0 Could not make the summary. Check your internet. If it keeps failing, add a free AI key with the \uD83D\uDD11 button.';});
+}).catch(function(){busy=false;go.disabled=false;st.textContent=fm('Could not make the summary.');});
 };
 qb.appendChild(go);qb.appendChild(sb);qb.appendChild(st);qb.appendChild(out);
 }
@@ -1502,7 +1647,7 @@ if(nm)steps.push({k:'m',label:'MCQs',sys:'You are a teacher. Create exactly '+nm
 var p=Promise.resolve();
 steps.forEach(function(z){
 p=p.then(function(){
-st.textContent='\u23F3 Teacher is preparing '+z.label+'...';
+st.textContent='\u23F3 Loading... Teacher is preparing '+z.label+'...';
 return aiText(z.sys,spread(src,6000),120000).then(function(x){var a=z.ok(jparse(x,'[',']'));if(!a.length)throw 0;data[z.k]=a;}).catch(function(){fails.push(z.label);});
 });
 });
@@ -1524,7 +1669,7 @@ return T0.join('\n');
 }
 p.then(function(){
 busy=false;go.disabled=false;
-if(!data.s&&!data.d&&!data.m){st.textContent='\u26A0 Could not make the Study Pack. Check your internet. If it keeps failing, add a free AI key with the \uD83D\uDD11 button.';return;}
+if(!data.s&&!data.d&&!data.m){st.textContent=fm('Could not make the Study Pack.');return;}
 st.textContent=fails.length?'\u26A0 Could not make: '+fails.join(', ')+'. Tap Make again to retry.':'';
 go.textContent='Make again';
 render();tg.appendChild(cbl);
@@ -1542,26 +1687,128 @@ $('bpk').onclick=function(){stop();qOpen('pack','Study Pack');qPack();};
 $('bcd').onclick=function(){stop();qOpen('cards','Flashcards');qCards();};
 $('bhs').onclick=function(){stop();qOpen('progress','Progress');qHist();};
 $('bsm').onclick=function(){stop();qOpen('summary','Summary');qSum();};
+var KEYHELP={
+ur:{L:{n:'Urdu',tl:'ur',sc:'ur-PK',sp:'ur'},dir:'rtl',t:'اے آئی کی (API key) بنانے کا طریقہ:\n1۔ اوپر والا سبز بٹن دبائیں۔ گوگل اے آئی اسٹوڈیو کھل جائے گا۔\n2۔ اپنے گوگل (جی میل) اکاؤنٹ سے سائن اِن کریں۔\n3۔ "Create API key" کے بٹن پر ٹیپ کریں۔ اگر پوچھے تو "Create API key in new project" چنیں۔\n4۔ چند سیکنڈ انتظار کریں۔ ایک لمبی کی ظاہر ہوگی جو AIza یا AQ سے شروع ہوتی ہے۔\n5۔ کی کے ساتھ بنے ہوئے کاپی کے نشان کو دبائیں۔\n6۔ واپس اس ایپ میں آئیں۔ نیچے "Paste key" دبائیں، پھر "Save and test" دبائیں۔\n7۔ اگر "The key works" لکھا آئے تو آپ تیار ہیں۔'},
+en:{L:{n:'English',tl:'en',sc:'en-US',sp:'en'},dir:'ltr',t:'How to make your free AI key:\n1. Tap the green button above. Google AI Studio opens.\n2. Sign in with your Google (Gmail) account.\n3. Tap "Create API key". If it asks, choose "Create API key in new project".\n4. Wait a few seconds. A long key appears that starts with AIza or AQ.\n5. Tap the copy icon next to the key.\n6. Come back to this app. Tap "Paste key" below, then tap "Save and test".\n7. If it says "The key works", you are ready.'}
+};
 function qKey(){
 qb.innerHTML='';qb.dir='ltr';qb.scrollTop=0;
 qb.appendChild(el('h2','','AI key (Gemini)'));
-var t=el('div','qf','Quiz, Ask, Test, Cards and Summary need an AI key. Get a free one:\n1. Open aistudio.google.com/apikey\n2. Sign in with Google and tap Create API key\n3. Copy the key and paste it below');
-t.style.whiteSpace='pre-wrap';qb.appendChild(t);
-var inp=document.createElement('input');inp.type='text';inp.placeholder='Paste the key here (starts with AIza...)';inp.value=getKey();inp.autocapitalize='off';inp.autocomplete='off';inp.spellcheck=false;
-var sv=el('button','','Save and test'),rm=el('button','s','Remove key'),st=el('div','m','');
+qb.appendChild(el('div','qf','Quiz, Ask, Test, Cards, Summary and Explain work best with your own free AI key. It takes about 2 minutes.'));
+var ga=document.createElement('a');
+ga.href='https://aistudio.google.com/apikey';ga.target='_blank';ga.rel='noopener noreferrer';
+ga.textContent='\uD83C\uDF10 Open Google AI Studio (get free key)';
+ga.style.cssText='display:block;text-align:center;text-decoration:none;background:var(--ac);color:#fff;border-radius:.8rem;padding:.9rem;margin:.8rem 0;font-weight:600';
+qb.appendChild(ga);
+var kl='ur',bu=el('button','','\u0627\u0631\u062F\u0648'),be=el('button','s','English'),box=el('div','rv',KEYHELP.ur.t),lb=el('button','s','\uD83D\uDD0A Listen to the steps');
+box.style.whiteSpace='pre-wrap';box.dir='rtl';
+function setL(x){qSpeakStop();kl=x;box.textContent=KEYHELP[x].t;box.dir=KEYHELP[x].dir;bu.className=x==='ur'?'':'s';be.className=x==='en'?'':'s';}
+bu.onclick=function(){setL('ur');};be.onclick=function(){setL('en');};
+lb.onclick=function(){speakAns(KEYHELP[kl].t,lb,box,KEYHELP[kl].L);};
+setL('ur');
+qb.appendChild(bu);qb.appendChild(be);qb.appendChild(box);qb.appendChild(lb);
+var inp=document.createElement('input');inp.type='text';inp.placeholder='Paste the key here (starts with AIza or AQ.)';inp.value=getKey();inp.autocapitalize='off';inp.autocomplete='off';inp.spellcheck=false;
+inp.style.marginTop='.8rem';
+var pb=el('button','s','\uD83D\uDCCB Paste key'),sv=el('button','','Save and test'),rm=el('button','s','Remove key'),st=el('div','m','');
 st.style.marginTop='.8rem';
-sv.onclick=function(){
-var k=inp.value.trim();
-if(!k){st.textContent='Paste the key first.';return;}
-try{localStorage.setItem('tr_gk',k);}catch(e){st.textContent='\u26A0 Could not save the key.';return;}
-st.textContent='\u23F3 Testing the key...';sv.disabled=true;
-gkCall({contents:[{role:'user',parts:[{text:'Reply with the word OK'}]}]})
-.then(function(){sv.disabled=false;st.textContent='\u2705 The key works. Quiz, Ask, Test, Cards and Summary are ready.';})
-.catch(function(e){sv.disabled=false;st.textContent='\u26A0 The key did not work ('+e+'). Copy the whole key again and check your internet.';});
+pb.onclick=function(){
+function bad(){st.textContent='Could not paste automatically. Long-press the box above and choose Paste.';}
+if(navigator.clipboard&&navigator.clipboard.readText){
+navigator.clipboard.readText().then(function(x){
+x=(x||'').trim();
+if(x){inp.value=x;st.textContent='Pasted. Now tap "Save and test".';}else st.textContent='Clipboard is empty. Copy the key first.';
+}).catch(bad);
+}else bad();
 };
-rm.onclick=function(){try{localStorage.removeItem('tr_gk');}catch(e){}inp.value='';st.textContent='Key removed.';};
-qb.appendChild(inp);qb.appendChild(sv);qb.appendChild(rm);qb.appendChild(st);
+sv.onclick=function(){
+var k=inp.value.replace(/\s+/g,'').replace(/^["']+|["']+$/g,'').replace(/[\u2026.]+$/,'');
+if(!k){st.textContent='Paste the key first.';return;}
+if(!navigator.onLine){st.textContent='\uD83D\uDCF5 No internet. Please connect to the internet and try again.';return;}
+try{localStorage.setItem('tr_gk',k);}catch(e){st.textContent='\u26A0 Could not save the key.';return;}
+gkReset();st.textContent='\u23F3 Loading... Testing the key...';sv.disabled=true;
+gkCall({contents:[{role:'user',parts:[{text:'Reply with the word OK'}]}]},function(m){st.textContent='\u23F3 Loading... Testing the key ('+m+')...';})
+.then(function(){sv.disabled=false;st.textContent='\u2705 The key works. Quiz, Ask, Test, Cards and Summary are ready.';})
+.catch(function(e){
+sv.disabled=false;
+var es=String(e);
+if(/HTTP (503|429|500|502|504)/.test(es)&&!/HTTP (400|401|403)/.test(es)&&!/Key not accepted/.test(es)){
+st.textContent='\u2705 Your key is saved and looks valid, but Google AI is very busy right now (high demand). Please tap Save and test again in a minute or two.';
+return;
 }
+st.textContent='\u26A0 The key did not work ('+es+'). Copy the whole key again with the copy icon (it starts with AIza or AQ.) and check your internet.';
+});
+};
+rm.onclick=function(){gkReset();try{localStorage.removeItem('tr_gk');}catch(e){}inp.value='';st.textContent='Key removed.';};
+qb.appendChild(inp);qb.appendChild(pb);qb.appendChild(sv);qb.appendChild(rm);qb.appendChild(st);
+}
+
+/* ---- Camera / photo scan (works only with the Gemini API key) ---- */
+function scanResize(file,cb){
+var url=URL.createObjectURL(file),img=new Image();
+img.onload=function(){
+var mx=1800,sc=Math.min(1,mx/Math.max(img.naturalWidth,img.naturalHeight)),w=Math.max(1,Math.round(img.naturalWidth*sc)),h=Math.max(1,Math.round(img.naturalHeight*sc)),c=document.createElement('canvas');
+c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);
+var d=c.toDataURL('image/jpeg',0.85);URL.revokeObjectURL(url);cb(null,d);
+};
+img.onerror=function(){URL.revokeObjectURL(url);cb('Could not open this picture.');};
+img.src=url;
+}
+function qScan(){
+qb.innerHTML='';qb.dir='ltr';qb.scrollTop=0;
+qb.appendChild(el('h2','','\uD83D\uDCF7 Scan a page'));
+if(!getKey()){
+qb.appendChild(el('div','qf','This feature works only with your free AI key (Gemini). Set up the key first. It takes about 2 minutes.'));
+var kb=el('button','','\uD83D\uDD11 Set up AI key');
+kb.onclick=function(){qOpen('key','AI key');qKey();};
+qb.appendChild(kb);
+return;
+}
+qb.appendChild(el('div','qf','Hold the phone straight above the page in good light. The whole page should fill the screen. The AI then reads the text for you (English, Urdu, Arabic and more).'));
+var fi=document.createElement('input'),fg=document.createElement('input');
+fi.type='file';fi.accept='image/*';fi.setAttribute('capture','environment');fi.style.display='none';
+fg.type='file';fg.accept='image/*';fg.style.display='none';
+var bc=el('button','','\uD83D\uDCF7 Take a photo'),bg=el('button','s','\uD83D\uDDBC Choose from gallery'),pv=document.createElement('img'),st=el('div','m',''),out=el('div',''),working=false;
+pv.style.cssText='display:none;max-width:100%;max-height:30vh;border-radius:.6rem;margin:.6rem auto;';
+qb.appendChild(bc);qb.appendChild(bg);qb.appendChild(fi);qb.appendChild(fg);qb.appendChild(pv);st.style.marginTop='.6rem';qb.appendChild(st);qb.appendChild(out);
+bc.onclick=function(){fi.value='';fi.click();};
+bg.onclick=function(){fg.value='';fg.click();};
+function done(){working=false;bc.disabled=false;bg.disabled=false;}
+function fail(e){
+done();
+var es=String(e);
+if(!navigator.onLine)st.textContent='\uD83D\uDCF5 No internet. Please connect to the internet and try again.';
+else if(/HTTP (503|429|500|502|504)/.test(es))st.textContent='\u26A0 Google AI is very busy right now. Please take the photo again in a minute.';
+else st.textContent='\u26A0 Could not read the photo ('+es+'). Try again with a clearer, closer photo.';
+}
+function pick(f){
+if(!f||working)return;
+if(!navigator.onLine){st.textContent='\uD83D\uDCF5 No internet. Please connect to the internet and try again.';return;}
+working=true;bc.disabled=true;bg.disabled=true;out.innerHTML='';
+st.textContent='\u23F3 Loading... Preparing the photo...';
+scanResize(f,function(err,data){
+if(err){fail(err);return;}
+pv.src=data;pv.style.display='block';
+var prompt='Read this photo of a book or notes page and write out ALL the text exactly as it is printed or written, in the original language and script (English, Urdu, Arabic or any other). Keep the original order and the line breaks. Do not translate, summarize, correct or explain anything and do not add any comments. For tables or diagrams, write only the readable text in them. If a word is unclear, write [?]. If there is no readable text, reply with only the word NONE.';
+st.textContent='\u23F3 Loading... AI is reading the page (about 10 to 30 seconds)...';
+gkCall({contents:[{role:'user',parts:[{inline_data:{mime_type:'image/jpeg',data:data.split(',')[1]}},{text:prompt}]}]},function(m){st.textContent='\u23F3 Loading... AI is reading the page ('+m+')...';},60000).then(function(x){
+done();
+x=(x||'').replace(/^```[a-z]*\n?/i,'').replace(/```\s*$/,'').trim();
+if(!x||/^NONE\.?$/i.test(x)){st.textContent='\u26A0 No readable text found. Take the photo again: closer, straight, with good light.';return;}
+st.textContent='\u2705 Done: '+x.length+' characters. Check the text, fix mistakes if any, then add it.';
+var ta=document.createElement('textarea');ta.value=x;ta.dir='auto';ta.style.cssText='width:100%;min-height:35vh;font-size:1rem;line-height:1.6;box-sizing:border-box;margin-top:.5rem';
+var ba=el('button','','\u2795 Add to my text'),br=el('button','s','\uD83C\uDFA7 Add and read'),bn=el('button','s','\uD83D\uDCF7 Scan another page');
+function add(){var t=ta.value.trim();if(!t)return null;var sep=T.value.trim()?'\n\n':'',st0=T.value.trim().length+sep.length;T.value=(T.value.trim()?T.value.trim()+'\n\n':'')+t;return [st0,T.value.length];}
+ba.onclick=function(){if(add()){qClose();msg.textContent='\u2705 Photo text added to your text box.';}};
+br.onclick=function(){var r=add();if(!r)return;qClose();msg.textContent='\u2705 Photo text added.';setTimeout(function(){try{T.setSelectionRange(r[0],r[1]);}catch(e){}$('bsp').click();},250);};
+bn.onclick=function(){out.innerHTML='';pv.style.display='none';st.textContent='';fi.value='';fi.click();};
+out.appendChild(ta);out.appendChild(ba);out.appendChild(br);out.appendChild(bn);
+}).catch(fail);
+});
+}
+fi.onchange=function(){pick(fi.files&&fi.files[0]);};
+fg.onchange=function(){pick(fg.files&&fg.files[0]);};
+}
+$('bscan').onclick=function(){stop();qOpen('scan','Scan');qScan();};
 $('bky').onclick=function(){stop();qOpen('key','AI key');qKey();};
 /* ---- Spelling practice ---- */
 function sayWord(w){
