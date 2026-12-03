@@ -463,7 +463,7 @@ function chunkText(src,size){var ch=[],cur='';src.split('\n').forEach(function(l
 function clean(t){return t.replace(/\[Page \d+\]\n?/g,'');}
 function spread(src,max){src=clean(src);if(src.length<=max)return src;var k=4,per=Math.floor(max/k),out=[],stp=(src.length-per)/(k-1);for(var i=0;i<k;i++){var a=Math.round(i*stp),b=src.indexOf('\n',a);if(b<0||b>a+500)b=a;out.push(src.slice(b,b+per));}return out.join('\n...\n');}
 function relevant(src,q,max){src=clean(src);if(src.length<=max)return src;var ws=q.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu)||[];var ch=chunkText(src,1500).map(function(c,i){var lc=c.toLowerCase(),sc=0;ws.forEach(function(w){var p=0,n=0;while((p=lc.indexOf(w,p))>=0&&n<20){n++;p+=w.length;}sc+=n;});return{i:i,c:c,s:sc};});ch.sort(function(a,b){return b.s-a.s;});var pick=[],tot=0;for(var j=0;j<ch.length&&tot+ch[j].c.length<=max;j++){pick.push(ch[j]);tot+=ch[j].c.length;}pick.sort(function(a,b){return a.i-b.i;});return pick.map(function(x){return x.c;}).join('\n...\n');}
-function fm(what){return navigator.onLine?'\u26A0 '+what+' The server is busy. Please tap again in a moment. (If it keeps happening, add a free AI key with the \uD83D\uDD11 button.)':'\uD83D\uDCF5 No internet. Please connect to the internet and try again.';}
+function fm(what){return navigator.onLine?'\u26A0 '+what+' The server is busy. Please tap again in a moment. (If it keeps happening, add a free AI key with the \uD83D\uDD11 button.)'+(GKERR?' [AI key: '+GKERR.slice(0,140)+']':''):'\uD83D\uDCF5 No internet. Please connect to the internet and try again.';}
 (function(){
 var nb=document.createElement('div');nb.id='netb';nb.hidden=navigator.onLine;nb.textContent='\uD83D\uDCF5 No internet';
 var cs=document.createElement('style');cs.textContent='#netb{position:fixed;top:0;left:0;right:0;z-index:20000;background:#b3261e;color:#fff;text-align:center;padding:.35rem;font:600 .95rem system-ui,sans-serif}#netb[hidden]{display:none}';
@@ -477,7 +477,7 @@ if(!SEC||i>=SEC.parts.length)return null;
 var S0=SEC;
 if(!S0.p[i]){
 var q=S0.parts[i],k=(S0.tc?'T|':'')+S0.tl+'|'+q;
-S0.p[i]=cache[k]?Promise.resolve(cache[k]):(S0.tc?teach(q,S0.tgt):tr(q.replace(/[#*_`>~|]/g,' '),S0.tl)).then(function(t){cache[k]=t;return t;});
+S0.p[i]=cache[k]?Promise.resolve(cache[k]):(S0.tc?teach(q,S0.tgt,i):tr(q.replace(/[#*_`>~|]/g,' '),S0.tl)).then(function(t){cache[k]=t;return t;});
 S0.p[i].catch(function(){S0.p[i]=null;});
 }
 return S0.p[i];
@@ -539,10 +539,13 @@ return Promise.all(ws).then(function(){return res.map(function(a){return a.join(
 }
 var forceOnl=false,onlFailed=false;
 function mode(){if(forceOnl)return 'online';return sel.value==='-2'?'auto':(sel.value==='-1'?'def':(sel.value==='-3'?'online':'sel'));}
-function teach(o,L){
-var lang=L?L.n:'the same language as the text';
-var sys='You are a kind, clear teacher giving a spoken lecture to a student. Explain the given text in '+lang+'. Keep the whole lecture to about 300 words. First explain the main idea simply, then go through each point. Facts that come from the text must match it exactly. When you add extra explanation, reasons or examples, keep them well-known and correct. Finish with a short summary. Write plain spoken paragraphs only: no markdown, no headings, no bullet symbols, no emojis.';
-return aiText(sys,o.replace(/\[Page \d+\]\n?/g,'').slice(0,6000),60000).then(function(x){x=x.replace(/[#*_`>~|]/g,' ').replace(/\n{3,}/g,'\n\n').trim();if(!x)throw 0;return x;});
+function teach(o,L,fi){
+var cont=fi>0,lang=L?L.n:'the same language as the text';
+var sys='You are a kind, clear teacher giving a spoken lecture to a student.'+(cont?' This text is a later part of the same lecture that is already in progress. Do NOT greet, do not say hello, salam or welcome, and do not introduce yourself or the whole topic again. Start directly with the content of this part.':' Begin with one short greeting only.')+' Explain the given text in '+lang+'. Keep the whole lecture to about 300 words. First explain the main idea simply, then go through each point. Facts that come from the text must match it exactly. When you add extra explanation, reasons or examples, keep them well-known and correct. Finish with a short summary. Write plain spoken paragraphs only: no markdown, no headings, no bullet symbols, no emojis.'+(L?' VERY IMPORTANT: write the ENTIRE lecture in '+lang+', using its own script. Do not write it in English, even though the given text is English.':'');
+var NL=/^(ur|ar|fa|ps|sd|ug|hi|mr|ne|bn|gu|pa|ta|te|kn|ml|si|ru|uk|bg|el|he|iw|th|ja|ko|zh.*|ka|hy|my|km|lo|am|mn|kk)$/;
+return aiText(sys,(L?'Write the lecture in '+lang+'.\n\nTEXT:\n':'')+o.replace(/\[Page \d+\]\n?/g,'').slice(0,6000),60000).then(function(x){x=x.replace(/[#*_`>~|]/g,' ').replace(/\n{3,}/g,'\n\n').trim();if(cont)x=x.replace(/^\s*(hello|hi|dear|welcome|assalam[^.!\n]*|salam)[^.!\n]*[.!]\s*/i,'');if(!x)throw 0;
+if(L&&NL.test(L.tl)){var la=(x.match(/[A-Za-z]/g)||[]).length,na=(x.match(/[^\x00-\x7F]/g)||[]).length;if(la>na)return tr(x,L.tl);}
+return x;});
 }
 var forceTxt=null;
 $('play').onclick=function(){
@@ -589,8 +592,8 @@ var c=j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].co
 if(!x.trim())throw 'Class AI empty';return x;
 });
 }
-var GKM=null;
-function gkReset(){GKM=null;try{localStorage.removeItem('tr_gm');}catch(e){}}
+var GKM=null,GKBAD=0,GKERR='';
+function gkReset(){GKM=null;GKBAD=0;GKERR='';try{localStorage.removeItem('tr_gm');}catch(e){}}
 function gkCall(body,onStep,tmo){
 var t0g=Date.now(),key=getKey().replace(/\s+/g,'').replace(/[\u2026.]+$/,''),base='https://generativelanguage.googleapis.com/v1beta/models',errs=[];
 function fT(u,o,ms){var ac=new AbortController(),tt=setTimeout(function(){ac.abort();},ms);o=o||{};o.signal=ac.signal;return fetch(u,o).then(function(r){clearTimeout(tt);return r;},function(e){clearTimeout(tt);throw (e&&e.name==='AbortError')?'timeout':e;});}
@@ -611,16 +614,16 @@ if(typeof e==='string'&&/HTTP (400|401|403)/.test(e))throw 'Key not accepted: '+
 return [];
 });
 }
-function viaHeader(m){return fT(base+'/'+m+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)},tmo||30000).then(ok).then(parse);}
-function viaQuery(m){return fT(base+'/'+m+':generateContent?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)},tmo||30000).then(ok).then(parse);}
+function viaHeader(m){return fT(base+'/'+m+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)},tmo||25000).then(ok).then(parse);}
+function viaQuery(m){return fT(base+'/'+m+':generateContent?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)},tmo||25000).then(ok).then(parse);}
 return listModels().then(function(dyn){
 var wm='';try{wm=localStorage.getItem('tr_gm')||'';}catch(e){}
 var ms=[];
 var nl=dyn.filter(function(n){return !/lite/.test(n);}).slice(0,2),lt=dyn.filter(function(n){return /lite/.test(n);}).slice(0,2);
 [wm].concat(nl,lt,['gemini-flash-latest','gemini-3.6-flash','gemini-3.5-flash-lite']).forEach(function(n){if(n&&ms.indexOf(n)<0)ms.push(n);});
-ms=ms.slice(0,5);
+ms=ms.slice(0,3);
 function t(i){
-if(i>=ms.length||(i>0&&Date.now()-t0g>(tmo?100000:50000)))return Promise.reject('Gemini failed ('+errs.slice(0,2).join('; ')+')');
+if(i>=ms.length||(i>0&&Date.now()-t0g>(tmo?100000:40000)))return Promise.reject('Gemini failed ('+errs.slice(0,2).join('; ')+')');
 if(onStep)onStep(ms[i]);
 return viaHeader(ms[i]).catch(function(e1){
 var again=(typeof e1!=='string')||/^HTTP (400|401|403)/.test(e1);
@@ -641,7 +644,7 @@ sys=sys+ACC;
 var body={systemInstruction:{parts:[{text:sys}]},contents:[{role:'user',parts:[{text:usr}]}]};
 function once(){
 var chain=[];
-if(getKey())chain.push(function(){return gkCall(body);});
+if(getKey()&&Date.now()>GKBAD)chain.push(function(){return gkCall(body).then(function(x){GKBAD=0;GKERR='';return x;},function(e){GKERR=String(e);GKBAD=Date.now()+(/HTTP (400|401|403)|Key not accepted/.test(GKERR)?600000:60000);throw e;});});
 if(proxyOn())chain.push(function(){return gp(body);});
 chain.push(function(){return aiPost([{role:'system',content:sys},{role:'user',content:usr}],ms);});
 return chain.reduce(function(p,fn){return p.catch(fn);},Promise.reject('start'));
