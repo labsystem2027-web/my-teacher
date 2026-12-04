@@ -114,7 +114,7 @@ body{background:#fff!important;color:#000!important;padding:0!important}
 </style>
 </head>
 <body>
-<div id="lk"><div class="lkc"><div class="lki">🎓</div><h1>My Teacher</h1><p>Enter password</p><input id="lkp" type="password" inputmode="numeric" autocomplete="off" placeholder="Password"><button id="lkb" type="button">Open</button><div id="lke"></div></div></div>
+<div id="lk"><div class="lkc"><div class="lki">🎓</div><h1>My Teacher</h1><p>Enter password</p><input id="lkp" type="text" name="app-pin" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="Password" style="-webkit-text-security:disc;text-security:disc"><button id="lkb" type="button">Open</button><div id="lke"></div></div></div>
 <script>(function(){
 var PW='113322',lk=document.getElementById('lk'),inp=document.getElementById('lkp'),er=document.getElementById('lke');
 function ok(){try{return sessionStorage.getItem('tr_ok')==='1';}catch(e){return false;}}
@@ -1923,26 +1923,32 @@ nx(0);
 }
 function qTalk(){
 qb.innerHTML='';qb.dir='ltr';qb.scrollTop=0;
-qb.appendChild(el('h2','','English Talk'));
-qb.appendChild(el('div','qf','Teacher se English ma bat chet karein. Aap type kar sakte hain ya mic se bol sakte hain. Ghalti ho to Teacher sahi sentence bata dega.'));
+qb.appendChild(el('h2','','Talk'));
+var qd=el('div','qf','\u0679\u06CC\u0686\u0631 \u06A9\u06D2 \u0633\u0627\u062A\u06BE \u06A9\u0633\u06CC \u0628\u06BE\u06CC \u0632\u0628\u0627\u0646 \u0645\u06CC\u06BA \u0628\u0627\u062A \u0686\u06CC\u062A \u06A9\u0631\u06CC\u06BA\u06D4 \u0627\u0648\u067E\u0631 \u0632\u0628\u0627\u0646 \u0686\u0646\u06CC\u06BA\u060C \u0679\u06CC\u06A9\u0633\u0679 \u062F\u06CC\u06BA\u060C \u0627\u0648\u0631 \u0627\u0633 \u06A9\u06D2 \u0628\u0627\u0631\u06D2 \u0645\u06CC\u06BA \u0633\u0648\u0627\u0644 \u0628\u06BE\u06CC \u067E\u0648\u0686\u06BE\u06CC\u06BA\u06D4 \u0622\u067E \u0679\u0627\u0626\u067E \u06A9\u0631 \u0633\u06A9\u062A\u06D2 \u06C1\u06CC\u06BA \u06CC\u0627 \u0645\u0627\u0626\u06CC\u06A9 \u0633\u06D2 \u0628\u0648\u0644 \u0633\u06A9\u062A\u06D2 \u06C1\u06CC\u06BA\u06D4 \u063A\u0644\u0637\u06CC \u06C1\u0648 \u062A\u0648 \u0679\u06CC\u0686\u0631 \u0635\u062D\u06CC\u062D \u062C\u0645\u0644\u06C1 \u0628\u062A\u0627 \u062F\u06D2 \u06AF\u0627\u06D4');qd.dir='rtl';qb.appendChild(qd);
+var L0=curLang(),defL=L0?L0.tl:(/^ur/i.test(navigator.language||'')?'ur':'en');
+qb.appendChild(el('label','','Language'));
+var lgs=selBox(LANGS.map(function(x){return [x.tl,x.n+' ('+x.nn+')'];}),defL);qb.appendChild(lgs);
+function TL(){for(var i=0;i<LANGS.length;i++){if(LANGS[i].tl===lgs.value)return LANGS[i];}return LANGS[1];}
 qb.appendChild(el('label','','Level'));
 var lv=selBox([['beginner','Beginner (very simple)'],['intermediate','Intermediate'],['advanced','Advanced']],'beginner');qb.appendChild(lv);
 qb.appendChild(el('label','','Topic'));
-var tp=selBox([['anything','Free talk'],['introducing myself','Introduce myself'],['daily life and routine','Daily life'],['shopping in a market','Shopping'],['visiting a doctor','Doctor visit'],['a job interview','Job interview'],['travelling','Travel'],['school and study','School and study']],'anything');qb.appendChild(tp);
-var ac=document.createElement('label');ac.className='tc';var cb=document.createElement('input');cb.type='checkbox';cb.checked=true;ac.appendChild(cb);ac.appendChild(document.createTextNode('Teacher ka jawab awaz ma sunao'));qb.appendChild(ac);
+var bk=T.value.trim();
+var tp=selBox([['the study text','\uD83D\uDCD6 Current text (book)'],['anything','Free talk'],['introducing myself','Introduce myself'],['daily life and routine','Daily life'],['shopping in a market','Shopping'],['visiting a doctor','Doctor visit'],['a job interview','Job interview'],['travelling','Travel'],['school and study','School and study']],bk?'the study text':'anything');qb.appendChild(tp);
+var ac=document.createElement('label');ac.className='tc';var cb=document.createElement('input');cb.type='checkbox';cb.checked=true;ac.appendChild(cb);ac.appendChild(document.createTextNode('\u0679\u06CC\u0686\u0631 \u06A9\u0627 \u062C\u0648\u0627\u0628 \u0622\u0648\u0627\u0632 \u0645\u06CC\u06BA \u0633\u0646\u0627\u0626\u06CC\u06BA'));qb.appendChild(ac);
 var st=el('div','m',''),lst=el('div',''),go=el('button','','Start new chat');
 st.style.marginTop='.8rem';
 var hist=[],sending=false;
-var inp=document.createElement('input');inp.type='text';inp.placeholder='Type in English...';inp.autocapitalize='off';inp.autocomplete='off';inp.spellcheck=false;inp.dir='ltr';
-var snd=el('button','','Send'),mic=el('button','s','🎤 Speak English');
+var inp=document.createElement('input');inp.type='text';inp.placeholder='Type here...';inp.autocomplete='off';inp.spellcheck=false;inp.dir='auto';
+var snd=el('button','','Send'),mic=el('button','s','\uD83C\uDFA4 Speak');
 var box=el('div','');box.style.display='none';
 box.appendChild(inp);box.appendChild(snd);box.appendChild(mic);
-function addMsg(who,text,tip){
-var d=el('div','rv');d.dir='ltr';
+function sayL(txt,LL){speakAns(txt,{textContent:''},null,LL);}
+function addMsg(who,text,tip,LL){
+var d=el('div','rv');d.dir='auto';
 var b=el('b','',who);d.appendChild(b);
-var t=el('div','',text);t.style.whiteSpace='pre-wrap';t.style.marginTop='.3rem';d.appendChild(t);
+var t=el('div','',text);t.style.whiteSpace='pre-wrap';t.style.marginTop='.3rem';t.dir='auto';d.appendChild(t);
 if(who==='Teacher'){
-var sp=el('button','s','🔊 Listen');sp.onclick=function(){sayEn(text);};d.appendChild(sp);
+var sp=el('button','s','\uD83D\uDD0A Listen');sp.onclick=function(){sayL(text,LL);};d.appendChild(sp);
 }
 if(tip){var n=el('div','',tip);n.style.marginTop='.5rem';n.style.padding='.5rem';n.style.borderRadius='.4rem';n.style.background='var(--hp)';n.style.whiteSpace='pre-wrap';n.dir='auto';d.appendChild(n);}
 lst.insertBefore(d,lst.firstChild);
@@ -1950,23 +1956,27 @@ lst.insertBefore(d,lst.firstChild);
 function turn(userText){
 if(sending)return;
 sending=true;snd.disabled=true;mic.disabled=true;go.disabled=true;
-st.textContent='⏳ Teacher is thinking...';
+var LL=TL(),lang=LL.n;
 var convo=hist.map(function(h){return h.r+': '+h.t;}).join('\n');
-var sys='You are a friendly English speaking partner for a Pakistani student. Student level: '+lv.value+'. Topic: '+tp.value+'. Reply in simple natural English that matches the level, in 1 to 3 short sentences, and end with one easy follow-up question. If the student\'s last message has grammar, word or sentence mistakes, then after your reply write a line containing exactly ###TIP### followed by "Better: " and the corrected sentence, then one short line explaining the mistake in simple Roman Urdu. If the last message has no mistakes, write ###TIP### followed by GOOD. If there is no student message yet, just greet and ask the first question, and write ###TIP### GOOD. Plain text only: no markdown, no emojis.';
-var usr='Conversation so far:\n'+(convo||'(none)')+'\n\n'+(userText?'Student\'s new message: '+userText:'Start the conversation now.');
+var bt=tp.value==='the study text',book=bt?T.value.trim():'';
+if(bt&&!book){sending=false;snd.disabled=false;mic.disabled=false;go.disabled=false;st.textContent='\u26A0 \u067E\u06C1\u0644\u06D2 \u0679\u06CC\u06A9\u0633\u0679 \u06CC\u0627 \u06A9\u062A\u0627\u0628 \u0644\u0648\u0688 \u06A9\u0631\u06CC\u06BA\u060C \u06CC\u0627 \u0679\u0627\u067E\u06A9 \u0645\u06CC\u06BA Free talk \u0686\u0646\u06CC\u06BA\u06D4';return;}
+st.textContent='\u23F3 Teacher is thinking...';
+var sys='You are a friendly, patient teacher and speaking partner for a Pakistani student. Talk with the student in '+lang+'. Student level: '+lv.value+'. Topic: '+(bt?'the study text given below':tp.value)+'.'+(bt?' Keep the chat connected to that STUDY TEXT: ask the student questions about it, answer their questions from it, and explain hard words and ideas simply. If the student asks something the text does not cover, say so briefly, then help with a short answer. The study text may be in another language; still reply in '+lang+'.':'')+' Always reply in '+lang+', even if the student writes in another language. Use simple natural language that matches the level, 1 to 4 short sentences, and end with one easy follow-up question. If the student was trying to write in '+lang+' and the last message has grammar, word or sentence mistakes, then after your reply write a line containing exactly ###TIP### followed by \"Better: \" and the corrected sentence, then one short line explaining the mistake in simple Urdu written in Urdu script (not Roman Urdu). If that message has no mistakes, write ###TIP### GOOD. If the student wrote in a different language or only asked a question, write ###TIP### NONE. If there is no student message yet, just greet briefly and ask the first question, and write ###TIP### NONE. Plain text only: no markdown, no emojis.';
+var usr=(bt?'STUDY TEXT:\n'+relevant(book,userText||convo.slice(-400),3500)+'\n\n':'')+'Conversation so far:\n'+(convo||'(none)')+'\n\n'+(userText?'Student\'s new message: '+userText:'Start the conversation now.');
 aiText(sys,usr,90000).then(function(x){
 var pt=x.split('###TIP###'),rep=pt[0].replace(/[#*_`>~|]/g,' ').replace(/\n{3,}/g,'\n\n').trim(),tip=(pt[1]||'').replace(/[#*_`>~|]/g,'').trim();
 if(!rep)throw 0;
-if(/^good\b/i.test(tip)||!tip)tip='✅ Aap ka sentence sahi tha!';
+if(/^none\b/i.test(tip)||!tip)tip='';
+else if(/^good\b/i.test(tip))tip='\u2705 \u0622\u067E \u06A9\u0627 \u062C\u0645\u0644\u06C1 \u0628\u0627\u0644\u06A9\u0644 \u0635\u062D\u06CC\u062D \u062A\u06BE\u0627!';
 if(!userText)tip='';
 hist.push({r:'Teacher',t:rep});
-addMsg('Teacher',rep,tip);
+addMsg('Teacher',rep,tip,LL);
 st.textContent='';sending=false;snd.disabled=false;mic.disabled=false;go.disabled=false;
-if(cb.checked)sayEn(rep);
+if(cb.checked)sayL(rep,LL);
 }).catch(function(){
 sending=false;snd.disabled=false;mic.disabled=false;go.disabled=false;
 if(userText)hist.pop();
-st.textContent='⚠ Jawab nahi mila. Internet check karein aur dobara Send karein. Agar masla rahe to 🔑 AI key button se free key lagayen.';
+st.textContent=fm('\u26A0 \u062C\u0648\u0627\u0628 \u0646\u06C1\u06CC\u06BA \u0645\u0644\u0627\u06D4 \u0627\u0646\u0679\u0631\u0646\u06CC\u0679 \u0686\u06CC\u06A9 \u06A9\u0631\u06CC\u06BA \u0627\u0648\u0631 \u062F\u0648\u0628\u0627\u0631\u06C1 Send \u062F\u0628\u0627\u0626\u06CC\u06BA\u06D4 \u0627\u06AF\u0631 \u0645\u0633\u0626\u0644\u06C1 \u0631\u06C1\u06D2 \u062A\u0648 AI key \u06A9\u06D2 \u0628\u0679\u0646 \u0633\u06D2 \u0645\u0641\u062A \u06A9\u06CC \u0644\u06AF\u0627\u0626\u06CC\u06BA\u06D4');
 if(userText)inp.value=userText;
 });
 }
@@ -1975,7 +1985,7 @@ var t=inp.value.trim();
 if(!t||sending)return;
 qSpeakStop();
 hist.push({r:'Student',t:t});
-addMsg('You',t,'');
+addMsg('You',t,'',TL());
 inp.value='';
 turn(t);
 }
@@ -1983,14 +1993,14 @@ snd.onclick=send;
 inp.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();send();}};
 mic.onclick=function(){
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-if(!SR){st.textContent='⚠ Mic is not supported in this browser. Please use Chrome.';return;}
+if(!SR){st.textContent='\u26A0 Mic is not supported in this browser. Please use Chrome.';return;}
 if(arec){try{arec.stop();}catch(e){}return;}
 qSpeakStop();
-var r=new SR(),got='';arec=r;r.lang='en-US';r.continuous=false;r.interimResults=true;
-r.onstart=function(){mic.textContent='⏹ Listening... tap to stop';st.textContent='🎤 Speak English now...';};
+var r=new SR(),got='';arec=r;r.lang=TL().sc;r.continuous=false;r.interimResults=true;
+r.onstart=function(){mic.textContent='\u23F9 Listening... tap to stop';st.textContent='\uD83C\uDFA4 Speak now...';};
 r.onresult=function(e){got='';for(var i=0;i<e.results.length;i++)got+=e.results[i][0].transcript;inp.value=got;};
-r.onerror=function(e){var m={'not-allowed':'Mic permission is blocked. Allow the microphone for this app.','service-not-allowed':'Mic permission is blocked. Allow the microphone for this app.','no-speech':'No speech heard. Try again closer to the mic.','network':'Mic needs internet.','audio-capture':'No microphone found.'};if(e.error!=='aborted')st.textContent='⚠ '+(m[e.error]||('Mic error: '+e.error));};
-r.onend=function(){arec=null;mic.textContent='🎤 Speak English';if(got&&inp.value.trim()&&!sending){st.textContent='';send();}};
+r.onerror=function(e){var m={'not-allowed':'Mic permission is blocked. Allow the microphone for this app.','service-not-allowed':'Mic permission is blocked. Allow the microphone for this app.','no-speech':'No speech heard. Try again closer to the mic.','network':'Mic needs internet.','audio-capture':'No microphone found.'};if(e.error!=='aborted')st.textContent='\u26A0 '+(m[e.error]||('Mic error: '+e.error));};
+r.onend=function(){arec=null;mic.textContent='\uD83C\uDFA4 Speak';if(got&&inp.value.trim()&&!sending){st.textContent='';send();}};
 try{r.start();}catch(x){arec=null;}
 };
 go.onclick=function(){
@@ -2000,7 +2010,7 @@ turn('');
 };
 qb.appendChild(go);qb.appendChild(st);qb.appendChild(box);qb.appendChild(lst);
 }
-$('btk').onclick=function(){stop();qOpen('talk','English Talk');qTalk();};
+$('btk').onclick=function(){stop();qOpen('talk','Talk');qTalk();};
 
 
 
