@@ -1961,10 +1961,12 @@ var convo=hist.map(function(h){return h.r+': '+h.t;}).join('\n');
 var bt=tp.value==='the study text',book=bt?T.value.trim():'';
 if(bt&&!book){sending=false;snd.disabled=false;mic.disabled=false;go.disabled=false;st.textContent='\u26A0 \u067E\u06C1\u0644\u06D2 \u0679\u06CC\u06A9\u0633\u0679 \u06CC\u0627 \u06A9\u062A\u0627\u0628 \u0644\u0648\u0688 \u06A9\u0631\u06CC\u06BA\u060C \u06CC\u0627 \u0679\u0627\u067E\u06A9 \u0645\u06CC\u06BA Free talk \u0686\u0646\u06CC\u06BA\u06D4';return;}
 st.textContent='\u23F3 Teacher is thinking...';
-var sys='You are a friendly, patient teacher and speaking partner for a Pakistani student. Talk with the student in '+lang+'. Student level: '+lv.value+'. Topic: '+(bt?'the study text given below':tp.value)+'.'+(bt?' Keep the chat connected to that STUDY TEXT: ask the student questions about it, answer their questions from it, and explain hard words and ideas simply. If the student asks something the text does not cover, say so briefly, then help with a short answer. The study text may be in another language; still reply in '+lang+'.':'')+' Always reply in '+lang+', even if the student writes in another language. Use simple natural language that matches the level, 1 to 4 short sentences, and end with one easy follow-up question. If the student was trying to write in '+lang+' and the last message has grammar, word or sentence mistakes, then after your reply write a line containing exactly ###TIP### followed by \"Better: \" and the corrected sentence, then one short line explaining the mistake in simple Urdu written in Urdu script (not Roman Urdu). If that message has no mistakes, write ###TIP### GOOD. If the student wrote in a different language or only asked a question, write ###TIP### NONE. If there is no student message yet, just greet briefly and ask the first question, and write ###TIP### NONE. Plain text only: no markdown, no emojis.';
+var sys='You are a friendly, patient teacher and speaking partner for a Pakistani student. Talk with the student in '+lang+'. Student level: '+lv.value+'. Topic: '+(bt?'the study text given below':tp.value)+'.'+(bt?' Keep the chat connected to that STUDY TEXT: ask the student questions about it, answer their questions from it, and explain hard words and ideas simply. If the student asks something the text does not cover, say so briefly, then help with a short answer. The study text may be in another language; still reply in '+lang+'.':'')+' Always reply in '+lang+', even if the student writes in another language. Use simple natural language that matches the level, 1 to 4 short sentences, and end with one easy follow-up question. If the student was trying to write in '+lang+' and the last message has grammar, word or sentence mistakes, then after your reply write a line containing exactly ###TIP### followed by \"Better: \" and the corrected sentence, then one short line explaining the mistake in simple Urdu written in Urdu script (not Roman Urdu). If that message has no mistakes, write ###TIP### GOOD. If the student wrote in a different language or only asked a question, write ###TIP### NONE. If there is no student message yet, just greet briefly and ask the first question, and write ###TIP### NONE. Plain text only: no markdown, no emojis. STRICT RULES: write only the Teacher\'s own words; never write the student\'s lines and never answer your own question; ask one question and stop so the student can answer. Do not start with Salam, Assalamualaikum, Wa alaikum assalam, hello or any greeting unless this is the very first message of the chat (no student message yet) or the student greeted you first; in every other reply go straight to the answer.';
 var usr=(bt?'STUDY TEXT:\n'+relevant(book,userText||convo.slice(-400),3500)+'\n\n':'')+'Conversation so far:\n'+(convo||'(none)')+'\n\n'+(userText?'Student\'s new message: '+userText:'Start the conversation now.');
 aiText(sys,usr,90000).then(function(x){
 var pt=x.split('###TIP###'),rep=pt[0].replace(/[#*_`>~|]/g,' ').replace(/\n{3,}/g,'\n\n').trim(),tip=(pt[1]||'').replace(/[#*_`>~|]/g,'').trim();
+rep=rep.replace(/\n\s*(Student|You|\u0637\u0627\u0644\u0628 \u0639\u0644\u0645)\s*:[\s\S]*$/i,'').replace(/^\s*Teacher\s*:\s*/i,'').trim();
+if(userText&&!/\u0633\u0644\u0627\u0645|salam|hello|\bhi\b|\bhey\b|\u06C1\u06CC\u0644\u0648|\u06C1\u0627\u0626\u06D2|\u0645\u0631\u062D\u0628\u0627|\u0928\u092E\u0938\u094D\u0924\u0947/i.test(userText))rep=rep.replace(/^\s*(?:\u0648\u0639\u0644\u06CC\u06A9\u0645 \u0627\u0644\u0633\u0644\u0627\u0645|\u0627\u0644\u0633\u0644\u0627\u0645 \u0639\u0644\u06CC\u06A9\u0645|\u0633\u0644\u0627\u0645|assalam[a-z' ]*|wa alaikum[a-z' ]*|salam|hello|hi)\s*[!.,\u06D4]*\s*/i,'').trim();
 if(!rep)throw 0;
 if(/^none\b/i.test(tip)||!tip)tip='';
 else if(/^good\b/i.test(tip))tip='\u2705 \u0622\u067E \u06A9\u0627 \u062C\u0645\u0644\u06C1 \u0628\u0627\u0644\u06A9\u0644 \u0635\u062D\u06CC\u062D \u062A\u06BE\u0627!';
@@ -1996,12 +1998,22 @@ var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(!SR){st.textContent='\u26A0 Mic is not supported in this browser. Please use Chrome.';return;}
 if(arec){try{arec.stop();}catch(e){}return;}
 qSpeakStop();
-var r=new SR(),got='';arec=r;r.lang=TL().sc;r.continuous=false;r.interimResults=true;
+var sc=TL().sc,bs=sc.split('-')[0],cand=[sc,bs,bs+'-IN'].filter(function(v,i,a){return a.indexOf(v)===i;});
+function run(i){
+var r=new SR(),got='',retry=false;arec=r;r.lang=cand[i];r.continuous=false;r.interimResults=true;
 r.onstart=function(){mic.textContent='\u23F9 Listening... tap to stop';st.textContent='\uD83C\uDFA4 Speak now...';};
-r.onresult=function(e){got='';for(var i=0;i<e.results.length;i++)got+=e.results[i][0].transcript;inp.value=got;};
-r.onerror=function(e){var m={'not-allowed':'Mic permission is blocked. Allow the microphone for this app.','service-not-allowed':'Mic permission is blocked. Allow the microphone for this app.','no-speech':'No speech heard. Try again closer to the mic.','network':'Mic needs internet.','audio-capture':'No microphone found.'};if(e.error!=='aborted')st.textContent='\u26A0 '+(m[e.error]||('Mic error: '+e.error));};
-r.onend=function(){arec=null;mic.textContent='\uD83C\uDFA4 Speak';if(got&&inp.value.trim()&&!sending){st.textContent='';send();}};
+r.onresult=function(e){got='';for(var k=0;k<e.results.length;k++)got+=e.results[k][0].transcript;inp.value=got;};
+r.onerror=function(e){
+if(e.error==='network'&&i+1<cand.length){retry=true;return;}
+var m={'not-allowed':'Mic permission is blocked. Allow the microphone for this app.','service-not-allowed':'Mic permission is blocked. Allow the microphone for this app.','no-speech':'No speech heard. Try again closer to the mic.','network':'\u0645\u0627\u0626\u06CC\u06A9 \u06A9\u0648 \u0627\u0646\u0679\u0631\u0646\u06CC\u0679 \u0646\u06C1\u06CC\u06BA \u0645\u0644 \u0631\u06C1\u0627\u06D4 VPN \u0628\u0646\u062F \u06A9\u0631 \u06A9\u06D2 \u062F\u06CC\u06A9\u06BE\u06CC\u06BA \u0627\u0648\u0631 \u0627\u0646\u0679\u0631\u0646\u06CC\u0679 \u0686\u06CC\u06A9 \u06A9\u0631\u06CC\u06BA\u06D4 \u06CC\u0627 \u0679\u0627\u0626\u067E \u0648\u0627\u0644\u06D2 \u062E\u0627\u0646\u06D2 \u0645\u06CC\u06BA \u06A9\u06CC \u0628\u0648\u0631\u0688 \u06A9\u06D2 \u1F3A4 \u0633\u06D2 \u0628\u0648\u0644\u06CC\u06BA\u06D4','audio-capture':'No microphone found.','language-not-supported':'This language is not supported by the mic. Please type instead.'};
+if(e.error!=='aborted')st.textContent='\u26A0 '+(m[e.error]||('Mic error: '+e.error));};
+r.onend=function(){arec=null;
+if(retry){run(i+1);return;}
+mic.textContent='\uD83C\uDFA4 Speak';
+if(got&&inp.value.trim()&&!sending){st.textContent='';send();}};
 try{r.start();}catch(x){arec=null;}
+}
+run(0);
 };
 go.onclick=function(){
 if(sending)return;
