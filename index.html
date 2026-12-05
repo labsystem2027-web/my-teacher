@@ -217,6 +217,8 @@ function nsOff(){try{if(nsV)nsV.pause();}catch(e){}}
 function wake(){wlOn=true;msOn(true);kaOn();nsOn();if(navigator.wakeLock&&!wl&&document.visibilityState==='visible'){navigator.wakeLock.request('screen').then(function(l){wl=l;l.addEventListener('release',function(){wl=null;if(wlOn&&document.visibilityState==='visible')setTimeout(wake,300);});}).catch(function(){setTimeout(function(){if(wlOn&&!wl)wake();},2000);});}}
 function msOn(on){return;if(!('mediaSession' in navigator))return;try{if(on){navigator.mediaSession.metadata=new MediaMetadata({title:'My Teacher',artist:'Reading'});navigator.mediaSession.playbackState='playing';navigator.mediaSession.setActionHandler('pause',function(){var b=$('pause');if(b)b.click();});navigator.mediaSession.setActionHandler('play',function(){var b=$('play');if(b)b.click();});navigator.mediaSession.setActionHandler('stop',function(){var b=$('stop');if(b)b.click();});}else{navigator.mediaSession.playbackState='none';}}catch(e){}}
 document.addEventListener('touchstart',function(){if(wlOn&&!wl)wake();},{passive:true});
+var tWL=null;
+function talkWake(on){try{if(on){nsOn();kaOn();if(navigator.wakeLock&&!tWL&&document.visibilityState==='visible'){navigator.wakeLock.request('screen').then(function(l){tWL=l;l.addEventListener('release',function(){tWL=null;});}).catch(function(){});}}else{if(!wlOn){nsOff();kaOff();}if(tWL){tWL.release().catch(function(){});tWL=null;}}}catch(e){}}
 function unwake(){wlOn=false;msOn(false);nsOff();kaOff();if(wl){wl.release().catch(function(){});wl=null;}}
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&wlOn)wake();});
 function talk(on){var a=$('av');if(a)a.classList.toggle('talk',!!on);}
@@ -1239,6 +1241,7 @@ stop:function(){done=true;if(timer)clearTimeout(timer);}
 };
 }
 function qSpeakStop(){
+talkWake(false);
 if(ttsHL){ttsHL.stop();ttsHL=null;}
 ttsId++;
 try{S.cancel();}catch(e){}
@@ -1249,12 +1252,12 @@ if(arec){try{arec.abort();}catch(e){}arec=null;}
 function speakAns(txt,btn,box,ovr){
 if(ttsBtn===btn){qSpeakStop();return;}
 qSpeakStop();
-ttsBtn=btn;btn.textContent='\u23F9 Stop';
+ttsBtn=btn;btn.textContent='\u23F9 Stop';talkWake(true);
 var shown=box?box.textContent:'',hl=null,hlTxt='';
 if(box){txt=txt.replace(/\s+/g,' ').trim();hlTxt=txt;var L0=ovr||curLang();if(L0){var mm=lsGet('tr_mpc',{});if(mm[L0.tl])mpc1=mm[L0.tl];}hl=wordHL(box,hlTxt,+rt.value||1);ttsHL=hl;}
 function hlEnd(){if(hl){hl.stop();if(ttsHL===hl)ttsHL=null;try{box.textContent=shown;}catch(e){}hl=null;}}
 var my=ttsId,L=ovr||curLang(),ar=/[\u0600-\u06FF]/.test(txt),lang=L?L.sc:(ar?'ur-PK':'en-US'),pre=L?preOf(L):(ar?/^ur/i:/^en/i);
-function fin(){hlEnd();if(my===ttsId&&ttsBtn===btn){btn.textContent='\uD83D\uDD0A Listen';ttsBtn=null;}}
+function fin(){hlEnd();if(my===ttsId)talkWake(false);if(my===ttsId&&ttsBtn===btn){btn.textContent='\uD83D\uDD0A Listen';ttsBtn=null;}}
 var vs=S.getVoices(),v=vs.filter(function(x){return pre.test(x.lang);})[0];
 var kx=L?L.tl:'x',nbm=lsGet('tr_nb',{}),useAudio=false,usedLocal=false;
 function local(){
@@ -2001,7 +2004,7 @@ return ret||{};
 }
 function turn(userText){
 if(sending)return;
-sending=true;snd.disabled=true;mic.disabled=true;go.disabled=true;
+sending=true;snd.disabled=true;mic.disabled=true;go.disabled=true;talkWake(true);
 var LL=TL(),lang=LL.n;
 var LV={beginner:'Level BEGINNER: use very simple words, but explain each idea fully and in detail in 7 to 12 short sentences: what it is, how it works, why it matters, and a daily-life example, one idea at a time, so the student really understands it. Never give a one or two sentence answer when you are teaching a point.',intermediate:'Level INTERMEDIATE: give a detailed, step by step explanation of 10 to 15 sentences covering the meaning, causes, how it works, important details, a clear example and what to remember, using normal subject words and explaining each technical term the first time.',advanced:'Level ADVANCED: give a very in-depth, detailed explanation of 12 to 18 sentences, using proper technical terms, explaining mechanisms and the why behind them, related conditions or comparisons, clinical or practical importance, and exam-style points; ask harder questions that make the student think.'};
 var convo=hist.map(function(h){return h.r+': '+h.t;}).join('\n');
@@ -2025,9 +2028,9 @@ if(!userText)tip='';
 hist.push({r:'Teacher',t:rep});
 var mo=addMsg('Teacher',rep,tip,LL);
 st.textContent='';if(dn&&bt){done=true;st.textContent='\u2705 \u0679\u0627\u067E\u06A9 \u0645\u06A9\u0645\u0644 \u06C1\u0648 \u06AF\u06CC\u0627\u06D4 \u0646\u06CC\u0627 \u0679\u0627\u067E\u06A9 \u0634\u0631\u0648\u0639 \u06A9\u0631\u0646\u06D2 \u06A9\u06D2 \u0644\u06CC\u06D2 Start new chat \u062F\u0628\u0627\u0626\u06CC\u06BA\u06D4';}sending=false;snd.disabled=false;mic.disabled=false;go.disabled=false;
-if(cb.checked&&mo.sp)speakAns(rep,mo.sp,mo.t,LL);
+if(cb.checked&&mo.sp)speakAns(rep,mo.sp,mo.t,LL);else talkWake(false);
 }).catch(function(){
-sending=false;snd.disabled=false;mic.disabled=false;go.disabled=false;
+talkWake(false);sending=false;snd.disabled=false;mic.disabled=false;go.disabled=false;
 if(userText)hist.pop();
 st.textContent=fm('\u26A0 \u062C\u0648\u0627\u0628 \u0646\u06C1\u06CC\u06BA \u0645\u0644\u0627\u06D4 \u0627\u0646\u0679\u0631\u0646\u06CC\u0679 \u0686\u06CC\u06A9 \u06A9\u0631\u06CC\u06BA \u0627\u0648\u0631 \u062F\u0648\u0628\u0627\u0631\u06C1 Send \u062F\u0628\u0627\u0626\u06CC\u06BA\u06D4 \u0627\u06AF\u0631 \u0645\u0633\u0626\u0644\u06C1 \u0631\u06C1\u06D2 \u062A\u0648 AI key \u06A9\u06D2 \u0628\u0679\u0646 \u0633\u06D2 \u0645\u0641\u062A \u06A9\u06CC \u0644\u06AF\u0627\u0626\u06CC\u06BA\u06D4');
 if(userText)inp.value=userText;
