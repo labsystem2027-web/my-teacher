@@ -277,7 +277,7 @@ a.onended=function(){if(my!==sid||au!==a)return;clearInterval(tick);tick=null;pl
 a.onerror=function(){
 if(my!==sid||au!==a)return;
 clearInterval(tick);tick=null;talk(false);
-if(!navigator.onLine){unwake();msg.textContent='\u2139 Online voice needs internet. The text is shown on screen.';return;}
+if(!navigator.onLine&&!window.NETOK){unwake();msg.textContent='\u2139 Online voice needs internet. The text is shown on screen.';return;}
 if(v<U.length-1){play(ix,v+1);return;}
 var fb=tgt&&tgt.fb;
 if(fb&&!fbUsed){
@@ -471,7 +471,13 @@ var nb=document.createElement('div');nb.id='netb';nb.hidden=navigator.onLine;nb.
 var cs=document.createElement('style');cs.textContent='#netb{position:fixed;top:0;left:0;right:0;z-index:20000;background:#b3261e;color:#fff;text-align:center;padding:.35rem;font:600 .95rem system-ui,sans-serif}#netb[hidden]{display:none}';
 document.head.appendChild(cs);document.body.appendChild(nb);
 window.addEventListener('offline',function(){nb.style.background='#b3261e';nb.textContent='\uD83D\uDCF5 No internet';nb.hidden=false;});
-window.addEventListener('online',function(){nb.style.background='#1b7f4b';nb.textContent='\u2705 Internet is back';nb.hidden=false;setTimeout(function(){if(navigator.onLine)nb.hidden=true;},2500);});
+var pbT=null;window.NETOK=navigator.onLine;
+function probe(){var f=fetch('https://www.gstatic.com/generate_204?'+Date.now(),{mode:'no-cors',cache:'no-store'}).then(function(){return true;},function(){return false;});var t=new Promise(function(r){setTimeout(function(){r(false);},5000);});return Promise.race([f,t]);}
+function netBack(){window.NETOK=true;if(pbT){clearInterval(pbT);pbT=null;}nb.style.background='#1b7f4b';nb.textContent='\u2705 Internet is back';nb.hidden=false;setTimeout(function(){nb.hidden=true;},2500);if(window.onnetback){try{window.onnetback();}catch(e){}}}
+function netWatch(){if(pbT)return;pbT=setInterval(function(){probe().then(function(ok){if(ok)netBack();});},3000);}
+window.addEventListener('offline',function(){window.NETOK=false;netWatch();});
+window.addEventListener('online',function(){netBack();});
+if(!navigator.onLine)netWatch();
 })();
 function noteLen(){if(SEC){SEC.ls=(SEC.ls||0)+orig_.length;SEC.lc=(SEC.lc||0)+1;}}
 function getSec(i){
@@ -512,7 +518,6 @@ var ac=new AbortController(),t=setTimeout(function(){ac.abort()},ms);
 return fetch(u,{signal:ac.signal}).then(function(r){clearTimeout(t);return r},function(e){clearTimeout(t);throw e});
 }
 function piece(q,tl){
-if(!navigator.onLine)return Promise.reject('offline');
 function wait(ms){return new Promise(function(r){setTimeout(r,ms);});}
 function g(){return ft('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl='+tl+'&dt=t&q='+encodeURIComponent(q),15000)
 .then(function(r){return r.json()}).then(function(j){return j[0].map(function(x){return x[0]}).join('')});}
@@ -643,7 +648,6 @@ return t(0);
 }
 var ACC=' ACCURACY RULES: Be factually correct, especially for medical and technical definitions. Use the given text as the main source and never contradict it. Do not invent facts, numbers, names or definitions. If something is not in the text and you are not sure, say so briefly instead of guessing. Keep medical and technical terms in English letters exactly as written.';
 function aiText(sys,usr,ms){
-if(!navigator.onLine)return Promise.reject('offline');
 sys=sys+ACC;
 var body={systemInstruction:{parts:[{text:sys}]},contents:[{role:'user',parts:[{text:usr}]}]};
 function once(){
@@ -1774,7 +1778,6 @@ if(x){inp.value=x;st.textContent='Pasted. Now tap "Save and test".';}else st.tex
 sv.onclick=function(){
 var k=inp.value.replace(/\s+/g,'').replace(/^["']+|["']+$/g,'').replace(/[\u2026.]+$/,'');
 if(!k){st.textContent='Paste the key first.';return;}
-if(!navigator.onLine){st.textContent='\uD83D\uDCF5 No internet. Please connect to the internet and try again.';return;}
 try{localStorage.setItem('tr_gk',k);}catch(e){st.textContent='\u26A0 Could not save the key.';return;}
 gkReset();st.textContent='\u23F3 Loading... Testing the key...';sv.disabled=true;
 gkCall({contents:[{role:'user',parts:[{text:'Reply with the word OK'}]}]},function(m){st.textContent='\u23F3 Loading... Testing the key ('+m+')...';})
@@ -1833,7 +1836,6 @@ else st.textContent='\u26A0 Could not read the photo ('+es+'). Try again with a 
 }
 function pick(f){
 if(!f||working)return;
-if(!navigator.onLine){st.textContent='\uD83D\uDCF5 No internet. Please connect to the internet and try again.';return;}
 working=true;bc.disabled=true;bg.disabled=true;out.innerHTML='';
 st.textContent='\u23F3 Loading... Preparing the photo...';
 scanResize(f,function(err,data){
@@ -2000,6 +2002,7 @@ tp.onchange=shSec;shSec();
 var ac=document.createElement('label');ac.className='tc';var cb=document.createElement('input');cb.type='checkbox';cb.checked=true;ac.appendChild(cb);ac.appendChild(document.createTextNode('\u0679\u06CC\u0686\u0631 \u06A9\u0627 \u062C\u0648\u0627\u0628 \u0622\u0648\u0627\u0632 \u0645\u06CC\u06BA \u0633\u0646\u0627\u0626\u06CC\u06BA'));qb.appendChild(ac);
 var st=el('div','m',''),lst=el('div',''),go=el('button','','Start new chat');
 st.style.marginTop='.8rem';
+window.onnetback=function(){if(/No internet/.test(st.textContent))st.textContent='';};
 var hist=[],sending=false,done=false;
 var inp=document.createElement('input');inp.type='text';inp.placeholder='Type here...';inp.autocomplete='off';inp.spellcheck=false;inp.dir='auto';
 var snd=el('button','','Send'),mic=el('button','s','\uD83C\uDFA4 Speak');
