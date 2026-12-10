@@ -116,16 +116,34 @@ body{background:#fff!important;color:#000!important;padding:0!important}
 <body>
 <div id="lk"><div class="lkc"><div class="lki">🎓</div><h1>My Teacher</h1><p>Enter password</p><input id="lkp" type="text" name="app-pin" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="Password" style="-webkit-text-security:disc;text-security:disc"><button id="lkb" type="button">Open</button><div id="lke"></div></div></div>
 <script>(function(){
-var PW='113322',lk=document.getElementById('lk'),inp=document.getElementById('lkp'),er=document.getElementById('lke');
+var PWH='c59f231449ed282327c2ea1c6184feb42a3a6a879afcaf89fbab0aa83b3ca5fb',lk=document.getElementById('lk'),inp=document.getElementById('lkp'),er=document.getElementById('lke'),btn=document.getElementById('lkb'),busy=false;
 function ok(){try{return sessionStorage.getItem('tr_ok')==='1';}catch(e){return false;}}
 function open(){lk.style.display='none';document.body.style.overflow='';}
 if(ok()){open();return;}
 document.body.style.overflow='hidden';
-function go(){
-if(inp.value===PW){try{sessionStorage.setItem('tr_ok','1');}catch(e){}open();}
-else{er.textContent='Wrong password. Try again.';inp.value='';inp.focus();}
+function hash(t){
+if(window.crypto&&crypto.subtle&&crypto.subtle.digest){
+return crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)).then(function(buf){
+return Array.prototype.map.call(new Uint8Array(buf),function(b){return b.toString(16).padStart(2,'0');}).join('');
+});
 }
-document.getElementById('lkb').onclick=go;
+return Promise.reject(0);
+}
+function go(){
+if(busy)return;
+var v=inp.value;
+if(!v)return;
+busy=true;if(btn)btn.disabled=true;
+hash(v).then(function(h){
+busy=false;if(btn)btn.disabled=false;
+if(h===PWH){try{sessionStorage.setItem('tr_ok','1');}catch(e){}open();}
+else{er.textContent='Wrong password. Try again.';inp.value='';inp.focus();}
+},function(){
+busy=false;if(btn)btn.disabled=false;
+er.textContent='This browser cannot check the password here. Please use Chrome.';
+});
+}
+btn.onclick=go;
 inp.onkeydown=function(e){if(e.key==='Enter')go();};
 setTimeout(function(){try{inp.focus();}catch(e){}},200);
 })();</script>
@@ -590,12 +608,13 @@ else{msg.textContent='\u23F3 Loading... Translating to '+tgt.n+'...';job=tr(o.re
 job.then(function(t){busy=false;cache[key]=t;go(t);})
 .catch(function(){busy=false;msg.textContent=tc?fm('Teacher could not respond.'):fm('Translation failed.');});
 };
-var PROXY='PASTE_WORKER_URL_HERE';
+var PROXY='https://my-teacher-server.vercel.app/api/generate';
 function getCode(){try{return localStorage.getItem('tr_cc')||'';}catch(e){return '';}}
 function proxyOn(){return /^https:\/\//.test(PROXY)&&!!getCode();}
-function gp(body){
-return fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:getCode(),body:body})})
-.then(function(r){if(!r.ok)throw 'Class AI HTTP '+r.status;return r.json();})
+function gp(body,tmo){
+var ac=new AbortController(),tm=setTimeout(function(){ac.abort();},tmo||60000);
+return fetch(PROXY,{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({code:getCode(),body:body})})
+.then(function(r){clearTimeout(tm);if(!r.ok)throw 'Class AI HTTP '+r.status+(r.status===401?' - wrong class code':'');return r.json();},function(e){clearTimeout(tm);throw 'Class AI network error';})
 .then(function(j){
 var c=j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts,x=c?c.map(function(q){return q.text||''}).join(''):'';
 if(!x.trim())throw 'Class AI empty';return x;
@@ -1794,9 +1813,24 @@ st.textContent='\u26A0 The key did not work ('+es+'). Copy the whole key again w
 };
 rm.onclick=function(){gkReset();try{localStorage.removeItem('tr_gk');}catch(e){}inp.value='';st.textContent='Key removed.';};
 qb.appendChild(inp);qb.appendChild(pb);qb.appendChild(sv);qb.appendChild(rm);qb.appendChild(st);
+var cc=document.createElement('input'),cs=el('button','','Save class code'),cm=el('div','m','');
+cc.type='text';cc.placeholder='Class code (no AI key needed)';cc.value=getCode();cc.autocapitalize='off';cc.autocomplete='off';cc.spellcheck=false;
+cc.style.marginTop='1.2rem';
+cs.onclick=function(){
+var v=cc.value.trim();
+try{if(v)localStorage.setItem('tr_cc',v);else localStorage.removeItem('tr_cc');}catch(e){cm.textContent='\u26A0 Could not save the code.';return;}
+if(!v){cm.textContent='Class code removed.';return;}
+cm.textContent='\u23F3 Testing the class code...';cs.disabled=true;
+gp({contents:[{role:'user',parts:[{text:'Reply with the word OK'}]}]}).then(function(){cs.disabled=false;cm.textContent='\u2705 Class code works.';}).catch(function(e){cs.disabled=false;cm.textContent='\u26A0 '+e;});
+};
+qb.appendChild(cc);qb.appendChild(cs);qb.appendChild(cm);
 }
 
-/* ---- Camera / photo scan (works only with the Gemini API key) ---- */
+/* ---- Camera / photo scan (own Gemini key or class code) ---- */
+function scanCall(body,onStep,tmo){
+if(!getKey())return gp(body,tmo);
+return gkCall(body,onStep,tmo).catch(function(e){if(proxyOn())return gp(body,tmo);throw e;});
+}
 function scanResize(file,cb){
 var url=URL.createObjectURL(file),img=new Image();
 img.onload=function(){
@@ -1810,8 +1844,8 @@ img.src=url;
 function qScan(){
 qb.innerHTML='';qb.dir='ltr';qb.scrollTop=0;
 qb.appendChild(el('h2','','\uD83D\uDCF7 Scan a page'));
-if(!getKey()){
-qb.appendChild(el('div','qf','This feature works only with your free AI key (Gemini). Set up the key first. It takes about 2 minutes.'));
+if(!getKey()&&!proxyOn()){
+qb.appendChild(el('div','qf','This feature needs a class code or your free AI key (Gemini). Set up one of them first.'));
 var kb=el('button','','\uD83D\uDD11 Set up AI key');
 kb.onclick=function(){qOpen('key','AI key');qKey();};
 qb.appendChild(kb);
@@ -1843,7 +1877,7 @@ if(err){fail(err);return;}
 pv.src=data;pv.style.display='block';
 var prompt='Read this photo of a book or notes page and write out ALL the text exactly as it is printed or written, in the original language and script (English, Urdu, Arabic or any other). Keep the original order and the line breaks. Do not translate, summarize, correct or explain anything and do not add any comments. For tables or diagrams, write only the readable text in them. If a word is unclear, write [?]. If there is no readable text, reply with only the word NONE.';
 st.textContent='\u23F3 Loading... AI is reading the page (about 10 to 30 seconds)...';
-gkCall({contents:[{role:'user',parts:[{inline_data:{mime_type:'image/jpeg',data:data.split(',')[1]}},{text:prompt}]}]},function(m){st.textContent='\u23F3 Loading... AI is reading the page ('+m+')...';},60000).then(function(x){
+scanCall({contents:[{role:'user',parts:[{inline_data:{mime_type:'image/jpeg',data:data.split(',')[1]}},{text:prompt}]}]},function(m){st.textContent='\u23F3 Loading... AI is reading the page ('+m+')...';},60000).then(function(x){
 done();
 x=(x||'').replace(/^```[a-z]*\n?/i,'').replace(/```\s*$/,'').trim();
 if(!x||/^NONE\.?$/i.test(x)){st.textContent='\u26A0 No readable text found. Take the photo again: closer, straight, with good light.';return;}
